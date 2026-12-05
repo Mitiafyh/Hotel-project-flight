@@ -6,6 +6,8 @@
     <title>Utilisateurs</title>
 </head>
 <body>
+    <?php include __DIR__ . '/../partials/sidebar.php'; ?>
+    
     <h1>Gestion des utilisateurs</h1>
 
     <p>

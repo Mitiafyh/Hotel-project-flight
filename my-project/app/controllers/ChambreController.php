@@ -4,6 +4,7 @@ namespace app\controllers;
 
 use app\models\ChambreModel;
 use Flight;
+use PDOException;
 
 class ChambreController
 {
@@ -17,6 +18,7 @@ class ChambreController
     // Liste des chambres
     public function index(): void
     {
+        if (!$this->requireStaff()) { return; }
         $chambres = $this->modele->findAll();
         Flight::render('chambres/liste', ['chambres' => $chambres]);
     }
@@ -38,6 +40,7 @@ class ChambreController
     // Formulaire de création
     public function create(): void
     {
+        if (!$this->requireStaff()) { return; }
         $categories = $this->modele->findAllCategories();
         Flight::render('chambres/formulaire', [
             'chambre'    => null,
@@ -48,6 +51,7 @@ class ChambreController
     // Traitement du formulaire de création
     public function store(): void
     {
+        if (!$this->requireStaff()) { return; }
         $data = Flight::request()->data->getData();
 
         $numero      = trim((string) ($data['numero'] ?? ''));
@@ -154,6 +158,7 @@ class ChambreController
     // Afficher le formulaire pré-rempli
     public function edit(int $id): void
     {
+        if (!$this->requireStaff()) { return; }
         $chambre = $this->modele->findById($id);
         if ($chambre === null) {
             Flight::notFound();
@@ -170,6 +175,7 @@ class ChambreController
     // Enregistrer les modifications (POST /chambres/@id:[0-9]+/update)
     public function update(int $id): void
     {
+        if (!$this->requireStaff()) { return; }
         $existing = $this->modele->findById($id);
         if ($existing === null) {
             Flight::notFound();
@@ -286,6 +292,7 @@ class ChambreController
     // Supprimer une chambre (POST /chambres/@id:[0-9]+/delete)
     public function destroy(int $id): void
     {
+        if (!$this->requireStaff()) { return; }
         $existing = $this->modele->findById($id);
         if ($existing === null) {
             Flight::notFound();
@@ -310,5 +317,24 @@ class ChambreController
                 'error'    => 'Suppression impossible : cette chambre est liée à d’autres enregistrements (réservations ou statuts).',
             ]);
         }
+    }
+    private function requireStaff(): bool
+    {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+
+        if (empty($_SESSION['user'])) {
+            Flight::redirect('/login');
+            return false;
+        }
+
+        $role = (string) ($_SESSION['user']['role'] ?? '');
+        if ($role !== 'admin' && $role !== 'receptioniste') {
+            Flight::halt(403, 'Accès refusé.');
+            return false;
+        }
+
+        return true;
     }
 }

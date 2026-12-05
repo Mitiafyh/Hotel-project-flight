@@ -6,6 +6,8 @@
     <title>Liste des chambres</title>
 </head>
 <body>
+    <?php include __DIR__ . '/../partials/sidebar.php'; ?>
+    
     <h1>Liste des chambres</h1>
 
     <p>
