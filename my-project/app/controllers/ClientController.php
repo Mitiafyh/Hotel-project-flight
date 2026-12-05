@@ -1,0 +1,171 @@
+<?php
+
+namespace app\controllers;
+
+use app\models\ClientModel;
+use Flight;
+use PDOException;
+
+class ClientController
+{
+    private ClientModel $modele;
+
+    public function __construct()
+    {
+        $this->modele = new ClientModel();
+    }
+
+    public function index(): void
+    {
+        if (!$this->requireStaff()) {
+            return;
+        }
+
+        $clients = $this->modele->findAll();
+        Flight::render('clients/liste', ['clients' => $clients]);
+    }
+
+    public function create(): void
+    {
+        if (!$this->requireStaff()) {
+            return;
+        }
+
+        Flight::render('clients/formulaire', ['client' => null]);
+    }
+
+    public function store(): void
+    {
+        if (!$this->requireStaff()) {
+            return;
+        }
+
+        $data = Flight::request()->data->getData();
+        $nom = trim((string) ($data['nom'] ?? ''));
+        $prenom = trim((string) ($data['prenom'] ?? ''));
+        $email = trim((string) ($data['email'] ?? ''));
+        $telephone = trim((string) ($data['telephone'] ?? ''));
+        $password = (string) ($data['password'] ?? '');
+
+        if ($nom === '' || $prenom === '' || $email === '' || $telephone === '' || strlen($password) < 4) {
+            Flight::render('clients/formulaire', [
+                'client' => $data,
+                'error'  => 'Tous les champs sont obligatoires (mot de passe : 4 caractères min.).',
+            ]);
+            return;
+        }
+
+        try {
+            $this->modele->create([
+                'nom'       => $nom,
+                'prenom'    => $prenom,
+                'email'     => $email,
+                'telephone' => $telephone,
+                'password'  => $password,
+            ]);
+            Flight::redirect('/clients');
+        } catch (PDOException $e) {
+            Flight::render('clients/formulaire', [
+                'client' => $data,
+                'error'  => 'Impossible de créer le client (cet email est peut-être déjà utilisé).',
+            ]);
+        }
+    }
+
+    public function edit(int $id): void
+    {
+        if (!$this->requireStaff()) {
+            return;
+        }
+
+        $client = $this->modele->findById($id);
+        if ($client === null) {
+            Flight::notFound();
+            return;
+        }
+
+        Flight::render('clients/formulaire', ['client' => $client]);
+    }
+
+    public function update(int $id): void
+    {
+        if (!$this->requireStaff()) {
+            return;
+        }
+
+        $existing = $this->modele->findById($id);
+        if ($existing === null) {
+            Flight::notFound();
+            return;
+        }
+
+        $data = Flight::request()->data->getData();
+        $nom = trim((string) ($data['nom'] ?? ''));
+        $prenom = trim((string) ($data['prenom'] ?? ''));
+        $email = trim((string) ($data['email'] ?? ''));
+        $telephone = trim((string) ($data['telephone'] ?? ''));
+        $password = (string) ($data['password'] ?? '');
+
+        if ($nom === '' || $prenom === '' || $email === '' || $telephone === '') {
+            Flight::render('clients/formulaire', [
+                'client' => array_merge($existing, $data),
+                'error'  => 'Le nom, le prénom, l’email et le téléphone sont obligatoires.',
+            ]);
+            return;
+        }
+
+        try {
+            $this->modele->update($id, [
+                'nom'       => $nom,
+                'prenom'    => $prenom,
+                'email'     => $email,
+                'telephone' => $telephone,
+                'password'  => $password,
+            ]);
+            Flight::redirect('/clients');
+        } catch (PDOException $e) {
+            Flight::render('clients/formulaire', [
+                'client' => array_merge($existing, $data),
+                'error'  => 'Erreur lors de la mise à jour (email déjà utilisé ?).',
+            ]);
+        }
+    }
+
+    public function destroy(int $id): void
+    {
+        if (!$this->requireStaff()) {
+            return;
+        }
+
+        try {
+            $this->modele->delete($id);
+            Flight::redirect('/clients');
+        } catch (PDOException $e) {
+            $clients = $this->modele->findAll();
+            Flight::render('clients/liste', [
+                'clients' => $clients,
+                'error'   => 'Suppression impossible : ce client possède des réservations.',
+            ]);
+        }
+    }
+
+    private function requireStaff(): bool
+    {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+
+        if (empty($_SESSION['user'])) {
+            Flight::redirect('/login');
+            return false;
+        }
+
+        $role = (string) ($_SESSION['user']['role'] ?? '');
+        if ($role !== 'receptioniste' && $role !== 'admin') {
+            Flight::halt(403, 'Accès réservé à la réception.');
+            return false;
+        }
+
+        return true;
+    }
+}

@@ -1,11 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Document</title>
 </head>
+
 <body>
+    <?php include __DIR__ . '/../partials/sidebar.php'; ?>
+
     <h1>Chambre n° <?= htmlspecialchars((string) ($chambre['numero'] ?? '')) ?></h1>
 
     <p>
@@ -34,4 +38,5 @@
         <button type="submit">Supprimer</button>
     </form>
 </body>
+
 </html>

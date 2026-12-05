@@ -8,6 +8,8 @@
 </head>
 
 <body>
+    <?php include __DIR__ . '/../partials/sidebar.php'; ?>
+
     <h1><?= !empty($chambre['id']) ? 'Modifier la chambre' : 'Créer une chambre' ?></h1>
 
     <p><a href="/chambres">Retour à la liste</a></p>

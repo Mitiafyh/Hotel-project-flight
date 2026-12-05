@@ -4,6 +4,7 @@ use app\controllers\ApiExampleController;
 use app\controllers\ChambreController;
 use app\controllers\AuthController;
 use app\controllers\UserController;
+use app\controllers\ClientController;
 use app\middlewares\SecurityHeadersMiddleware;
 use flight\Engine;
 use flight\net\Router;
@@ -50,5 +51,13 @@ $router->group('', function (Router $router) use ($app) {
 	$router->get('/users/@id:[0-9]+/edit', [UserController::class, 'edit']);
 	$router->post('/users/@id:[0-9]+/update', [UserController::class, 'update']);
 	$router->post('/users/@id:[0-9]+/delete', [UserController::class, 'destroy']);
-	
+
+
+	$router->get('/clients', [ClientController::class, 'index']);
+	$router->get('/clients/create', [ClientController::class, 'create']);
+	$router->post('/clients', [ClientController::class, 'store']);
+	$router->get('/clients/@id:[0-9]+/edit', [ClientController::class, 'edit']);
+	$router->post('/clients/@id:[0-9]+/update', [ClientController::class, 'update']);
+	$router->post('/clients/@id:[0-9]+/delete', [ClientController::class, 'destroy']);
+
 }, [SecurityHeadersMiddleware::class]);
