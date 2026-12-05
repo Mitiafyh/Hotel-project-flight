@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mes réservations</title>
+    <link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
     <div class="layout">
@@ -20,44 +21,34 @@
 
             <p><a href="/">+ Réserver une chambre</a></p>
 
-            <table border="1" cellpadding="8" cellspacing="0">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Chambre</th>
-                        <th>Catégorie</th>
-                        <th>Arrivée</th>
-                        <th>Départ</th>
-                        <th>Nuits</th>
-                        <th>Montant estimé</th>
-                        <th>Statut</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach (($reservations ?? []) as $r): ?>
-                        <tr>
-                            <td><?= (int) $r['id'] ?></td>
-                            <td>N° <?= htmlspecialchars((string) $r['chambre_numero']) ?></td>
-                            <td><?= htmlspecialchars((string) $r['categorie_nom']) ?></td>
-                            <td><?= htmlspecialchars(substr((string) $r['date_debut'], 0, 10)) ?></td>
-                            <td><?= htmlspecialchars(substr((string) $r['date_fin'], 0, 10)) ?></td>
-                            <td><?= (int) $r['nuits'] ?></td>
-                            <td><?= number_format((float) $r['montant_total'], 2, ',', ' ') ?></td>
-                            <td><?= htmlspecialchars((string) $r['statut']) ?></td>
-                            <td>
-                                <?php if (in_array((string) ($r['statut'] ?? ''), ['en attente', 'confirmée'], true)): ?>
-                                    <form action="/mes-reservations/<?= (int) $r['id'] ?>/annuler" method="POST" style="display:inline;">
-                                        <button type="submit" onclick="return confirm('Annuler cette réservation ?');">Annuler</button>
-                                    </form>
-                                <?php else: ?>
-                                    —
-                                <?php endif; ?>
-                            </td>
-                        </tr>
+            <?php if (empty($reservations)): ?>
+                <p>Aucune réservation enregistrée.</p>
+            <?php else: ?>
+                <ul class="booking-list">
+                    <?php foreach ($reservations as $r): ?>
+                        <li class="booking-item">
+                            <div class="booking-main">
+                                <h2>Chambre n° <?= htmlspecialchars((string) $r['chambre_numero']) ?></h2>
+                                <p><?= htmlspecialchars((string) $r['categorie_nom']) ?> · Réservation #<?= (int) $r['id'] ?></p>
+                            </div>
+                            <dl class="booking-details">
+                            <div><dt>Arrivée</dt><dd><?= htmlspecialchars(substr((string) $r['date_debut'], 0, 10)) ?></dd></div>
+                            <div><dt>Départ</dt><dd><?= htmlspecialchars(substr((string) $r['date_fin'], 0, 10)) ?></dd></div>
+                            <div><dt>Nuits</dt><dd><?= (int) $r['nuits'] ?></dd></div>
+                            <div><dt>Montant estimé</dt><dd><?= number_format((float) $r['montant_total'], 2, ',', ' ') ?></dd></div>
+                        </dl>
+                        <span class="status-pill" data-status="<?= htmlspecialchars((string) $r['statut']) ?>"><?= htmlspecialchars((string) $r['statut']) ?></span>
+                        <?php if (in_array((string) ($r['statut'] ?? ''), ['en attente', 'confirmée'], true)): ?>
+                            <div class="booking-actions">
+                                <form action="/mes-reservations/<?= (int) $r['id'] ?>/annuler" method="POST" onsubmit="return confirm('Annuler cette réservation ?');">
+                                    <button class="button-danger" type="submit">Annuler</button>
+                                </form>
+                            </div>
+                        <?php endif; ?>
+                        </li>
                     <?php endforeach; ?>
-                </tbody>
-            </table>
+                </ul>
+            <?php endif; ?>
         </main>
     </div>
 </body>

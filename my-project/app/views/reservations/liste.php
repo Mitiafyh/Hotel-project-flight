@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestion des réservations</title>
+    <link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
     <div class="layout">
@@ -25,51 +26,36 @@
             <?php if (empty($reservations)): ?>
                 <p>Aucune réservation enregistrée.</p>
             <?php else: ?>
-                <table border="1" cellpadding="8" cellspacing="0">
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Client</th>
-                            <th>Chambre</th>
-                            <th>Catégorie</th>
-                            <th>Arrivée</th>
-                            <th>Départ</th>
-                            <th>Nuits</th>
-                            <th>Montant estimé</th>
-                            <th>Statut</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($reservations as $reservation): ?>
-                            <tr>
-                                <td><?= (int) $reservation['id'] ?></td>
-                                <td><?= htmlspecialchars((string) $reservation['client_prenom'] . ' ' . $reservation['client_nom']) ?></td>
-                                <td>N° <?= htmlspecialchars((string) $reservation['chambre_numero']) ?></td>
-                                <td><?= htmlspecialchars((string) $reservation['categorie_nom']) ?></td>
-                                <td><?= htmlspecialchars(substr((string) $reservation['date_debut'], 0, 10)) ?></td>
-                                <td><?= htmlspecialchars(substr((string) $reservation['date_fin'], 0, 10)) ?></td>
-                                <td><?= (int) $reservation['nuits'] ?></td>
-                                <td><?= number_format((float) $reservation['montant_total'], 2, ',', ' ') ?></td>
-                                <td><?= htmlspecialchars((string) $reservation['statut']) ?></td>
-                                <td>
+                <ul class="booking-list">
+                    <?php foreach ($reservations as $reservation): ?>
+                        <li class="booking-item">
+                            <div class="booking-main">
+                                <h2>Chambre n° <?= htmlspecialchars((string) $reservation['chambre_numero']) ?></h2>
+                                <p><?= htmlspecialchars((string) $reservation['client_prenom'] . ' ' . $reservation['client_nom']) ?> · <?= htmlspecialchars((string) $reservation['categorie_nom']) ?></p>
+                                <p>Réservation #<?= (int) $reservation['id'] ?></p>
+                            </div>
+                            <dl class="booking-details">
+                                <div><dt>Arrivée</dt><dd><?= htmlspecialchars(substr((string) $reservation['date_debut'], 0, 10)) ?></dd></div>
+                                <div><dt>Départ</dt><dd><?= htmlspecialchars(substr((string) $reservation['date_fin'], 0, 10)) ?></dd></div>
+                                <div><dt>Nuits</dt><dd><?= (int) $reservation['nuits'] ?></dd></div>
+                                <div><dt>Montant estimé</dt><dd><?= number_format((float) $reservation['montant_total'], 2, ',', ' ') ?></dd></div>
+                            </dl>
+                            <span class="status-pill" data-status="<?= htmlspecialchars((string) $reservation['statut']) ?>"><?= htmlspecialchars((string) $reservation['statut']) ?></span>
+                            <?php if (in_array($reservation['statut'], ['en attente', 'confirmée'], true)): ?>
+                                <div class="booking-actions">
                                     <?php if ($reservation['statut'] === 'en attente'): ?>
-                                        <form action="/reservations/<?= (int) $reservation['id'] ?>/confirmer" method="POST" style="display:inline;">
+                                        <form action="/reservations/<?= (int) $reservation['id'] ?>/confirmer" method="POST">
                                             <button type="submit">Confirmer</button>
                                         </form>
                                     <?php endif; ?>
-                                    <?php if (in_array($reservation['statut'], ['en attente', 'confirmée'], true)): ?>
-                                        <form action="/reservations/<?= (int) $reservation['id'] ?>/annuler" method="POST" style="display:inline;">
-                                            <button type="submit" onclick="return confirm('Annuler cette réservation ?');">Annuler</button>
-                                        </form>
-                                    <?php else: ?>
-                                        —
-                                    <?php endif; ?>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
+                                    <form action="/reservations/<?= (int) $reservation['id'] ?>/annuler" method="POST" onsubmit="return confirm('Annuler cette réservation ?');">
+                                        <button class="button-danger" type="submit">Annuler</button>
+                                    </form>
+                                </div>
+                            <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
             <?php endif; ?>
         </main>
     </div>

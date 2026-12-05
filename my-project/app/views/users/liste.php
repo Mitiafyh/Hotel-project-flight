@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Utilisateurs</title>
+    <link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
     <?php include __DIR__ . '/../partials/sidebar.php'; ?>
@@ -20,36 +21,25 @@
         <p style="color: red;"><?= htmlspecialchars((string) $error) ?></p>
     <?php endif; ?>
 
-    <table border="1" cellpadding="8" cellspacing="0">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Nom</th>
-                <th>Prénom</th>
-                <th>Email</th>
-                <th>Rôle</th>
-                <th>Téléphone</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php foreach ($users as $u): ?>
-                <tr>
-                    <td><?= (int) $u['id'] ?></td>
-                    <td><?= htmlspecialchars((string) $u['nom']) ?></td>
-                    <td><?= htmlspecialchars((string) $u['prenom']) ?></td>
-                    <td><?= htmlspecialchars((string) $u['email']) ?></td>
-                    <td><?= htmlspecialchars((string) $u['role']) ?></td>
-                    <td><?= htmlspecialchars((string) ($u['telephone'] ?? '—')) ?></td>
-                    <td>
-                        <a href="/users/<?= (int) $u['id'] ?>/edit">Modifier</a> |
-                        <form action="/users/<?= (int) $u['id'] ?>/delete" method="POST" style="display:inline;">
-                            <button type="submit">Supprimer</button>
-                        </form>
-                    </td>
-                </tr>
-            <?php endforeach; ?>
-        </tbody>
-    </table>
+    <div class="record-grid">
+        <?php foreach ($users as $u): ?>
+            <article class="record-card">
+                <div class="record-card-header">
+                    <h2><?= htmlspecialchars((string) $u['prenom'] . ' ' . $u['nom']) ?></h2>
+                    <span class="status-pill"><?= htmlspecialchars((string) $u['role']) ?></span>
+                </div>
+                <dl class="record-details">
+                    <div><dt>Email</dt><dd><?= htmlspecialchars((string) $u['email']) ?></dd></div>
+                    <div><dt>Téléphone</dt><dd><?= htmlspecialchars((string) ($u['telephone'] ?? '—')) ?></dd></div>
+                </dl>
+                <div class="record-actions">
+                    <a class="button-link button-secondary" href="/users/<?= (int) $u['id'] ?>/edit">Modifier</a>
+                    <form action="/users/<?= (int) $u['id'] ?>/delete" method="POST" onsubmit="return confirm('Supprimer cet utilisateur ?');">
+                        <button class="button-danger" type="submit">Supprimer</button>
+                    </form>
+                </div>
+            </article>
+        <?php endforeach; ?>
+    </div>
 </body>
 </html>

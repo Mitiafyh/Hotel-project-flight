@@ -4,8 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Documents</title>
+    <link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
+    <?php include __DIR__ . '/../partials/sidebar.php'; ?>
+
     <h1><?= !empty($user['id']) ? 'Modifier un utilisateur' : 'Créer un utilisateur' ?></h1>
 
     <p><a href="/users">Retour à la liste</a></p>

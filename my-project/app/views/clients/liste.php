@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestion des clients</title>
+    <link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
     <div class="layout">
@@ -18,37 +19,27 @@
                 <p style="color: red;"><?= htmlspecialchars((string) $error) ?></p>
             <?php endif; ?>
 
-            <table border="1" cellpadding="8" cellspacing="0">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Nom</th>
-                        <th>Prénom</th>
-                        <th>Email</th>
-                        <th>Téléphone</th>
-                        <th>Créé le</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach (($clients ?? []) as $c): ?>
-                        <tr>
-                            <td><?= (int) $c['id'] ?></td>
-                            <td><?= htmlspecialchars((string) $c['nom']) ?></td>
-                            <td><?= htmlspecialchars((string) $c['prenom']) ?></td>
-                            <td><?= htmlspecialchars((string) $c['email']) ?></td>
-                            <td><?= htmlspecialchars((string) $c['telephone']) ?></td>
-                            <td><?= htmlspecialchars((string) $c['date_creation']) ?></td>
-                            <td>
-                                <a href="/clients/<?= (int) $c['id'] ?>/edit">Modifier</a> |
-                                <form action="/clients/<?= (int) $c['id'] ?>/delete" method="POST" style="display:inline;">
-                                    <button type="submit" onclick="return confirm('Supprimer ce client ?');">Supprimer</button>
-                                </form>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
+            <div class="record-grid">
+                <?php foreach (($clients ?? []) as $c): ?>
+                    <article class="record-card">
+                        <div class="record-card-header">
+                            <h2><?= htmlspecialchars((string) $c['prenom'] . ' ' . $c['nom']) ?></h2>
+                            <span class="status-pill">Client #<?= (int) $c['id'] ?></span>
+                        </div>
+                        <dl class="record-details">
+                            <div><dt>Email</dt><dd><?= htmlspecialchars((string) $c['email']) ?></dd></div>
+                            <div><dt>Téléphone</dt><dd><?= htmlspecialchars((string) $c['telephone']) ?></dd></div>
+                            <div><dt>Créé le</dt><dd><?= htmlspecialchars((string) $c['date_creation']) ?></dd></div>
+                        </dl>
+                        <div class="record-actions">
+                            <a class="button-link button-secondary" href="/clients/<?= (int) $c['id'] ?>/edit">Modifier</a>
+                            <form action="/clients/<?= (int) $c['id'] ?>/delete" method="POST" onsubmit="return confirm('Supprimer ce client ?');">
+                                <button class="button-danger" type="submit">Supprimer</button>
+                            </form>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+            </div>
         </main>
     </div>
 </body>
