@@ -2,6 +2,8 @@
 
 use app\controllers\ApiExampleController;
 use app\controllers\ChambreController;
+use app\controllers\AuthController;
+use app\controllers\UserController;
 use app\middlewares\SecurityHeadersMiddleware;
 use flight\Engine;
 use flight\net\Router;
@@ -36,5 +38,17 @@ $router->group('', function (Router $router) use ($app) {
 	$router->post('/chambres/@id:[0-9]+/update', [ChambreController::class, 'update']);
 	$router->post('/chambres/@id:[0-9]+/delete', [ChambreController::class, 'destroy']);
 
+	$router->get('/login', [AuthController::class, 'showLogin']);
+	$router->post('/login', [AuthController::class, 'login']);
+	$router->get('/register', [AuthController::class, 'showRegister']);
+	$router->post('/register', [AuthController::class, 'register']);
+	$router->get('/logout', [AuthController::class, 'logout']);
+
+	$router->get('/users', [UserController::class, 'index']);
+	$router->get('/users/create', [UserController::class, 'create']);
+	$router->post('/users', [UserController::class, 'store']);
+	$router->get('/users/@id:[0-9]+/edit', [UserController::class, 'edit']);
+	$router->post('/users/@id:[0-9]+/update', [UserController::class, 'update']);
+	$router->post('/users/@id:[0-9]+/delete', [UserController::class, 'destroy']);
 	
 }, [SecurityHeadersMiddleware::class]);

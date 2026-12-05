@@ -1,3 +1,4 @@
+-- Active: 1796480965963@@127.0.0.1@3306
 PRAGMA foreign_keys = ON;
 
 DROP TABLE IF EXISTS status_reservations;
@@ -96,7 +97,8 @@ CREATE TABLE status_reservations (
 
 INSERT INTO roles (role) VALUES
 ('admin'),
-('client');
+('client'),
+('receptioniste');
 
 INSERT INTO categories (nom) VALUES
 ('simple'),
@@ -114,3 +116,14 @@ INSERT INTO status_res (nom) VALUES
 ('en attente'),
 ('confirmée'),
 ('annulée');
+
+
+INSERT INTO users (nom, prenom, email, password, id_role)
+SELECT
+    'Mathieu',
+    'Noah',
+    'admin@gmail.com',
+    '$2y$10$.8cICO7AduY7LNbcYYxuF.H1DXt/QpNLngNCkzGsdp72xBtPL/1xu',
+    id
+FROM roles
+WHERE role = 'admin';
