@@ -110,6 +110,7 @@ INSERT INTO categories (nom) VALUES
 INSERT INTO status (nom) VALUES
 ('disponible'),
 ('occupée'),
+('non disponible'),
 ('en maintenance');
 
 INSERT INTO status_res (nom) VALUES

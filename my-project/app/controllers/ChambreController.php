@@ -16,16 +16,18 @@ class ChambreController
     }
 
     // Liste des chambres
+  // Liste des chambres (accessible au staff et au client connecté)
     public function index(): void
     {
-        if (!$this->requireStaff()) { return; }
+        if (!$this->requireAuthenticated()) { return; }
         $chambres = $this->modele->findAll();
         Flight::render('chambres/liste', ['chambres' => $chambres]);
     }
 
-    // Détail d'une chambre
+    // Détail d'une chambre (accessible au staff et au client connecté)
     public function show(int $id): void
     {
+        if (!$this->requireAuthenticated()) { return; }
         $chambre = $this->modele->findById($id);
         if ($chambre === null) {
             Flight::notFound();
@@ -36,7 +38,7 @@ class ChambreController
             'chambre' => $chambre,
         ]);
     }
-
+   
     // Formulaire de création
     public function create(): void
     {
@@ -332,6 +334,19 @@ class ChambreController
         $role = (string) ($_SESSION['user']['role'] ?? '');
         if ($role !== 'admin' && $role !== 'receptioniste') {
             Flight::halt(403, 'Accès refusé.');
+            return false;
+        }
+
+        return true;
+    }
+    private function requireAuthenticated(): bool
+    {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+
+        if (empty($_SESSION['user'])) {
+            Flight::redirect('/login');
             return false;
         }
 

@@ -1,20 +1,35 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Chambre n° <?= htmlspecialchars((string) ($chambre['numero'] ?? '')) ?></title>
 </head>
 
 <body>
+    <?php
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+    $role = (string) ($_SESSION['user']['role'] ?? '');
+    $isStaff = in_array($role, ['admin', 'receptioniste'], true);
+    $isClient = ($role === 'client');
+    $idChambre = (int) ($chambre['id'] ?? 0);
+    ?>
+
     <?php include __DIR__ . '/../partials/sidebar.php'; ?>
 
     <h1>Chambre n° <?= htmlspecialchars((string) ($chambre['numero'] ?? '')) ?></h1>
 
     <p>
-        <a href="/chambres">Retour à la liste</a> |
-        <a href="/chambres/<?= (int) $chambre['id'] ?>/edit">Modifier</a>
+        <a href="/chambres">Retour à la liste</a>
+        <?php if ($isClient): ?>
+            | <a href="/reserver/<?= $idChambre ?>"><button type="button">Réserver</button></a>
+        <?php endif; ?>
+        <?php if ($isStaff): ?>
+            | <a href="/chambres/<?= $idChambre ?>/edit">Modifier</a>
+        <?php endif; ?>
     </p>
 
     <?php if (!empty($chambre['photo'])): ?>
@@ -24,8 +39,8 @@
     <?php endif; ?>
 
     <ul>
-        <li>Catégorie : <?= htmlspecialchars((string) ($chambre['categorie'] ?? '')) ?></li>
-        <li>Capacité : <?= (int) ($chambre['capacite'] ?? 0) ?></li>
+        <li>Catégorie : <?= htmlspecialchars((string) ($chambre['categorie'] ?? $chambre['nom'] ?? '')) ?></li>
+        <li>Capacité : <?= (int) ($chambre['capacite'] ?? 0) ?> pers.</li>
         <li>Cuisine : <?= !empty($chambre['cuisine']) ? 'Oui' : 'Non' ?></li>
         <li>Prix : <?= number_format((float) ($chambre['prix'] ?? 0), 2, ',', ' ') ?></li>
     </ul>
@@ -34,9 +49,11 @@
         <p><?= nl2br(htmlspecialchars((string) $chambre['description'])) ?></p>
     <?php endif; ?>
 
-    <form action="/chambres/<?= (int) $chambre['id'] ?>/delete" method="POST">
-        <button type="submit">Supprimer</button>
-    </form>
+    <?php if ($isStaff): ?>
+        <form action="/chambres/<?= $idChambre ?>/delete" method="POST" onsubmit="return confirm('Supprimer cette chambre ?');">
+            <button type="submit">Supprimer</button>
+        </form>
+    <?php endif; ?>
 </body>
 
 </html>

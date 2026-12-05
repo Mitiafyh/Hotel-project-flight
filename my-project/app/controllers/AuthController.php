@@ -156,6 +156,6 @@ class AuthController
             return;
         }
 
-        Flight::redirect('/');
+        Flight::redirect('/chambres');
     }
 }

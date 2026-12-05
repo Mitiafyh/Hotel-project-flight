@@ -6,29 +6,41 @@
     <title>Liste des chambres</title>
 </head>
 <body>
+    <?php
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+    $role = (string) ($_SESSION['user']['role'] ?? '');
+    $isStaff = in_array($role, ['admin', 'receptioniste'], true);
+    $isClient = ($role === 'client');
+    ?>
+
     <?php include __DIR__ . '/../partials/sidebar.php'; ?>
-    
+
     <h1>Liste des chambres</h1>
 
-    <p>
-        <a href="/chambres/create">+ Nouvelle chambre</a>
-    </p>
+    <?php if ($isStaff): ?>
+        <p>
+            <a href="/chambres/create">+ Nouvelle chambre</a>
+        </p>
+    <?php endif; ?>
 
     <?php if (empty($chambres)): ?>
         <p>Aucune chambre enregistrée pour le moment.</p>
     <?php else: ?>
-        <table border="1">
+        <table border="1" cellpadding="8" cellspacing="0">
+            <thead>
                 <tr>
                     <th>Photo</th>
                     <th>Numéro</th>
                     <th>Catégorie</th>
-                    <th>Capacité</th>
-                    <th>Cuisine</th>
                     <th>Prix</th>
-                    <th>Description</th>
                     <th>Actions</th>
                 </tr>
+            </thead>
+            <tbody>
                 <?php foreach ($chambres as $ch): ?>
+                    <?php $id = (int) ($ch['id'] ?? 0); ?>
                     <tr>
                         <td>
                             <?php if (!empty($ch['photo'])): ?>
@@ -42,25 +54,34 @@
                             <?php endif; ?>
                         </td>
                         <td><?= htmlspecialchars((string) ($ch['numero'] ?? '')) ?></td>
-                        <td><?= htmlspecialchars((string) ($ch['categorie'] ?? '')) ?></td>
-                        <td><?= (int) ($ch['capacite'] ?? 0) ?> pers.</td>
-                        <td><?= !empty($ch['cuisine']) ? 'Oui' : 'Non' ?></td>
+                        <td><?= htmlspecialchars((string) ($ch['categorie'] ?? $ch['nom'] ?? '—')) ?></td>
                         <td><?= number_format((float) ($ch['prix'] ?? 0), 2, ',', ' ') ?></td>
-                        <td><?= htmlspecialchars((string) ($ch['description'] ?? '—')) ?></td>
                         <td>
-                            <a href="/chambres/<?= (int) $ch['id'] ?>">Voir</a> |
-                            <a href="/chambres/<?= (int) $ch['id'] ?>/edit">Modifier</a> |
-                            <form
-                                action="/chambres/<?= (int) $ch['id'] ?>/delete"
-                                method="POST"
-                                style="display: inline;"
-                                onsubmit="return confirm('Supprimer cette chambre ?');"
-                            >
-                                <button type="submit">Supprimer</button>
-                            </form>
+                            <a href="/chambres/<?= $id ?>">
+                                <button type="button">Voir détail</button>
+                            </a>
+
+                            <?php if ($isClient): ?>
+                                <a href="/reserver/<?= $id ?>">
+                                    <button type="button">Réserver</button>
+                                </a>
+                            <?php endif; ?>
+
+                            <?php if ($isStaff): ?>
+                                | <a href="/chambres/<?= $id ?>/edit">Modifier</a>
+                                | <form
+                                    action="/chambres/<?= $id ?>/delete"
+                                    method="POST"
+                                    style="display: inline;"
+                                    onsubmit="return confirm('Supprimer cette chambre ?');"
+                                >
+                                    <button type="submit">Supprimer</button>
+                                </form>
+                            <?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; ?>
+            </tbody>
         </table>
     <?php endif; ?>
 </body>

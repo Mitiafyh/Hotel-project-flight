@@ -4,6 +4,8 @@ use app\controllers\ApiExampleController;
 use app\controllers\ChambreController;
 use app\controllers\AuthController;
 use app\controllers\UserController;
+use app\controllers\ClientEspaceController;
+use app\controllers\ReservationController;
 use app\controllers\ClientController;
 use app\middlewares\SecurityHeadersMiddleware;
 use flight\Engine;
@@ -17,9 +19,9 @@ use flight\net\Router;
 // This wraps all routes in the group with the SecurityHeadersMiddleware
 $router->group('', function (Router $router) use ($app) {
 
-	$router->get('/', function () use ($app) {
-		$app->render('welcome', ['message' => 'You are gonna do great things!']);
-	});
+	// $router->get('/', function () use ($app) {
+	// 	$app->render('welcome', ['message' => 'You are gonna do great things!']);
+	// });
 
 	$router->get('/hello-world/@name', function ($name) {
 		echo '<h1>Hello world! Oh hey ' . $name . '!</h1>';
@@ -59,5 +61,15 @@ $router->group('', function (Router $router) use ($app) {
 	$router->get('/clients/@id:[0-9]+/edit', [ClientController::class, 'edit']);
 	$router->post('/clients/@id:[0-9]+/update', [ClientController::class, 'update']);
 	$router->post('/clients/@id:[0-9]+/delete', [ClientController::class, 'destroy']);
+
+
+	$router->get('/', [ClientEspaceController::class, 'catalogue']);
+	$router->get('/reserver/@id:[0-9]+', [ClientEspaceController::class, 'createReservation']);
+	$router->get('/reservations', [ReservationController::class, 'index']);
+	$router->post('/reservations', [ClientEspaceController::class, 'storeReservation']);
+	$router->post('/reservations/@id:[0-9]+/confirmer', [ReservationController::class, 'confirmer']);
+	$router->post('/reservations/@id:[0-9]+/annuler', [ReservationController::class, 'annuler']);
+	$router->get('/mes-reservations', [ClientEspaceController::class, 'mesReservations']);
+	$router->post('/mes-reservations/@id:[0-9]+/annuler', [ClientEspaceController::class, 'annulerReservation']);
 
 }, [SecurityHeadersMiddleware::class]);
