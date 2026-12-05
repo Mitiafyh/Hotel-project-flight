@@ -1,0 +1,116 @@
+PRAGMA foreign_keys = ON;
+
+DROP TABLE IF EXISTS status_reservations;
+DROP TABLE IF EXISTS reservations;
+DROP TABLE IF EXISTS chambres_status;
+DROP TABLE IF EXISTS clients;
+DROP TABLE IF EXISTS chambres;
+DROP TABLE IF EXISTS status_res;
+DROP TABLE IF EXISTS status;
+DROP TABLE IF EXISTS categories;
+DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS roles;
+
+CREATE TABLE roles (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    role VARCHAR(50) NOT NULL UNIQUE
+);
+
+CREATE TABLE users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom VARCHAR(50) NOT NULL,
+    prenom VARCHAR(50) NOT NULL,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    id_role INTEGER NOT NULL,
+    FOREIGN KEY (id_role) REFERENCES roles(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE clients (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_user INTEGER NOT NULL UNIQUE,
+    telephone VARCHAR(15) NOT NULL,
+    date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_user) REFERENCES users(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE categories (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom VARCHAR(50) NOT NULL UNIQUE
+);
+
+CREATE TABLE chambres (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    numero VARCHAR(10) NOT NULL UNIQUE,
+    id_categorie INTEGER NOT NULL,
+    capacite INTEGER NOT NULL CHECK (capacite > 0),
+    cuisine BOOLEAN NOT NULL DEFAULT 0,
+    description TEXT,
+    prix NUMERIC(10,2) NOT NULL CHECK (prix > 0),
+    photo VARCHAR(255),
+    FOREIGN KEY (id_categorie) REFERENCES categories(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE status (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom VARCHAR(50) NOT NULL UNIQUE
+);
+
+CREATE TABLE chambres_status (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_chambre INTEGER NOT NULL,
+    id_status INTEGER NOT NULL,
+    date_debut TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    date_fin TIMESTAMP,
+    CHECK (date_fin IS NULL OR date_fin > date_debut),
+    FOREIGN KEY (id_chambre) REFERENCES chambres(id) ON DELETE RESTRICT,
+    FOREIGN KEY (id_status) REFERENCES status(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE reservations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_client INTEGER NOT NULL,
+    id_chambre INTEGER NOT NULL,
+    date_debut TIMESTAMP NOT NULL,
+    date_fin TIMESTAMP NOT NULL,
+    CHECK (date_fin > date_debut),
+    FOREIGN KEY (id_client) REFERENCES clients(id) ON DELETE RESTRICT,
+    FOREIGN KEY (id_chambre) REFERENCES chambres(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE status_res (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom VARCHAR(50) NOT NULL UNIQUE
+);
+
+CREATE TABLE status_reservations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_reservation INTEGER NOT NULL,
+    id_status_res INTEGER NOT NULL,
+    date_debut TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    date_fin TIMESTAMP,
+    CHECK (date_fin IS NULL OR date_fin > date_debut),
+    FOREIGN KEY (id_reservation) REFERENCES reservations(id) ON DELETE RESTRICT,
+    FOREIGN KEY (id_status_res) REFERENCES status_res(id) ON DELETE RESTRICT
+);
+
+INSERT INTO roles (role) VALUES
+('admin'),
+('client');
+
+INSERT INTO categories (nom) VALUES
+('simple'),
+('familiale'),
+('couple'),
+('individuelle'),
+('suite');
+
+INSERT INTO status (nom) VALUES
+('disponible'),
+('occupée'),
+('en maintenance');
+
+INSERT INTO status_res (nom) VALUES
+('en attente'),
+('confirmée'),
+('annulée');
