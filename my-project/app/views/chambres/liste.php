@@ -35,6 +35,7 @@
                     <th>Numéro</th>
                     <th>Catégorie</th>
                     <th>Prix</th>
+                        <th>Disponibilité</th>
                     <th>Actions</th>
                 </tr>
             </thead>
@@ -56,6 +57,18 @@
                         <td><?= htmlspecialchars((string) ($ch['numero'] ?? '')) ?></td>
                         <td><?= htmlspecialchars((string) ($ch['categorie'] ?? $ch['nom'] ?? '—')) ?></td>
                         <td><?= number_format((float) ($ch['prix'] ?? 0), 2, ',', ' ') ?></td>
+                        <td>
+                            <?php if (!empty($ch['disponible_maintenant'])): ?>
+                                Disponible actuellement
+                            <?php else: ?>
+                                Indisponible actuellement
+                                <?php if (!empty($ch['prochaine_disponibilite'])): ?>
+                                    <br>Prochaine disponibilité : <?= htmlspecialchars((new DateTime((string) $ch['prochaine_disponibilite']))->format('d/m/Y')) ?>
+                                <?php else: ?>
+                                    <br>Date de disponibilité inconnue
+                                <?php endif; ?>
+                            <?php endif; ?>
+                        </td>
                         <td>
                             <a href="/chambres/<?= $id ?>">
                                 <button type="button">Voir détail</button>

@@ -3,16 +3,19 @@
 namespace app\controllers;
 
 use app\models\ChambreModel;
+use app\models\ReservationModel;
 use Flight;
 use PDOException;
 
 class ChambreController
 {
     private ChambreModel $modele;
+    private ReservationModel $reservationModel;
 
     public function __construct()
     {
         $this->modele = new ChambreModel();
+        $this->reservationModel = new ReservationModel();
     }
 
     // Liste des chambres
@@ -20,7 +23,7 @@ class ChambreController
     public function index(): void
     {
         if (!$this->requireAuthenticated()) { return; }
-        $chambres = $this->modele->findAll();
+        $chambres = $this->reservationModel->addAvailabilityToRooms($this->modele->findAll());
         Flight::render('chambres/liste', ['chambres' => $chambres]);
     }
 
@@ -36,6 +39,7 @@ class ChambreController
 
         Flight::render('chambres/detail', [
             'chambre' => $chambre,
+            'availability' => $this->reservationModel->getRoomAvailability($id),
         ]);
     }
    

@@ -43,6 +43,19 @@
         <li>Capacité : <?= (int) ($chambre['capacite'] ?? 0) ?> pers.</li>
         <li>Cuisine : <?= !empty($chambre['cuisine']) ? 'Oui' : 'Non' ?></li>
         <li>Prix : <?= number_format((float) ($chambre['prix'] ?? 0), 2, ',', ' ') ?></li>
+        <li>
+            Disponibilité :
+            <?php if (!empty($availability['disponible'])): ?>
+                Disponible actuellement
+            <?php else: ?>
+                Indisponible actuellement.
+                <?php if (!empty($availability['prochaine_disponibilite'])): ?>
+                    Prochaine disponibilité : <?= htmlspecialchars((new DateTime((string) $availability['prochaine_disponibilite']))->format('d/m/Y')) ?>.
+                <?php else: ?>
+                    Aucune prochaine disponibilité connue.
+                <?php endif; ?>
+            <?php endif; ?>
+        </li>
     </ul>
 
     <?php if (!empty($chambre['description'])): ?>

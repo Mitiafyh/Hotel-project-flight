@@ -86,6 +86,96 @@ class ReservationModel
         return (int) $stmt->fetchColumn() === 0;
     }
 
+    public function addAvailabilityToRooms(array $chambres): array
+    {
+        foreach ($chambres as &$chambre) {
+            $availability = $this->getRoomAvailability((int) $chambre['id']);
+            $chambre['disponible_maintenant'] = $availability['disponible'];
+            $chambre['prochaine_disponibilite'] = $availability['prochaine_disponibilite'];
+        }
+        unset($chambre);
+
+        return $chambres;
+    }
+
+    public function getRoomAvailability(int $idChambre): array
+    {
+        $now = new DateTime();
+        $nowText = $now->format('Y-m-d H:i:s');
+        $nextSecond = (clone $now)->modify('+1 second')->format('Y-m-d H:i:s');
+        $available = $this->isChambreDisponible($idChambre, $nowText, $nextSecond);
+
+        return [
+            'disponible' => $available,
+            'prochaine_disponibilite' => $available
+                ? null
+                : $this->findNextAvailableDate($idChambre, $nowText, $nextSecond),
+        ];
+    }
+
+    public function findNextAvailableDate(int $idChambre, string $dateDebut, string $dateFin): ?string
+    {
+        $start = new DateTime($dateDebut);
+        $end = new DateTime($dateFin);
+        $durationSeconds = $end->getTimestamp() - $start->getTimestamp();
+        if ($durationSeconds <= 0) {
+            return null;
+        }
+
+        $stmt = $this->pdo->prepare("
+            SELECT r.date_debut, r.date_fin, 0 AS indefinite
+            FROM reservations r
+            INNER JOIN status_reservations sr ON sr.id_reservation = r.id AND sr.date_fin IS NULL
+            INNER JOIN status_res sres ON sres.id = sr.id_status_res
+            WHERE r.id_chambre = :reservation_room
+              AND sres.nom IN ('en attente', 'confirmée')
+            UNION ALL
+            SELECT cs.date_debut, cs.date_fin, CASE WHEN cs.date_fin IS NULL THEN 1 ELSE 0 END AS indefinite
+            FROM chambres_status cs
+            INNER JOIN status s ON s.id = cs.id_status
+            WHERE cs.id_chambre = :status_room
+              AND s.nom IN ('en maintenance', 'non disponible', 'occupée')
+        ");
+        $stmt->execute([
+            ':reservation_room' => $idChambre,
+            ':status_room' => $idChambre,
+        ]);
+        $periods = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $candidate = clone $start;
+
+        for ($attempt = 0; $attempt <= count($periods); $attempt++) {
+            $candidateEnd = (clone $candidate)->modify('+' . $durationSeconds . ' seconds');
+            $latestConflictEnd = null;
+
+            foreach ($periods as $period) {
+                $periodStart = new DateTime((string) $period['date_debut']);
+                $periodEnd = $period['date_fin'] !== null
+                    ? new DateTime((string) $period['date_fin'])
+                    : null;
+
+                if ($periodStart >= $candidateEnd || ($periodEnd !== null && $periodEnd <= $candidate)) {
+                    continue;
+                }
+
+                if ($periodEnd === null || (int) $period['indefinite'] === 1) {
+                    return null;
+                }
+
+                if ($latestConflictEnd === null || $periodEnd > $latestConflictEnd) {
+                    $latestConflictEnd = $periodEnd;
+                }
+            }
+
+            if ($latestConflictEnd === null) {
+                return $candidate->format('Y-m-d H:i:s');
+            }
+
+            $candidate = $latestConflictEnd;
+        }
+
+        return null;
+    }
+
     public function findByClientId(int $idClient): array
     {
         $sql = '

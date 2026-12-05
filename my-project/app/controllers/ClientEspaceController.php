@@ -26,7 +26,7 @@ class ClientEspaceController
             return;
         }
 
-        $chambres = $this->chambreModel->findAll();
+        $chambres = $this->reservationModel->addAvailabilityToRooms($this->chambreModel->findAll());
         Flight::render('chambres/liste', [
             'client'   => $client,
             'chambres' => $chambres,
@@ -91,11 +91,14 @@ class ClientEspaceController
         $tsFin   = $dateFin . ' 12:00:00';
 
         if (!$this->reservationModel->isChambreDisponible($idChambre, $tsDebut, $tsFin)) {
+            $nextAvailable = $this->reservationModel->findNextAvailableDate($idChambre, $tsDebut, $tsFin);
             Flight::render('client_espace/reserver', [
                 'client'  => $client,
                 'chambre' => $chambre,
                 'old'     => $data,
-                'error'   => 'Cette chambre est indisponible sur ces dates.',
+                'error'   => $nextAvailable === null
+                    ? 'La chambre n’est pas disponible à ces dates et aucune prochaine disponibilité n’est connue.'
+                    : 'La chambre n’est pas disponible à ces dates. Prochaine disponibilité pour un séjour de même durée à partir du ' . (new DateTime($nextAvailable))->format('d/m/Y') . '.',
             ]);
             return;
         }
