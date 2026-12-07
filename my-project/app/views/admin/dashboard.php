@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tableau de bord administrateur</title>
+    <link rel="stylesheet" href="/style.css?v=4">
+</head>
+<body>
+    <?php include __DIR__ . '/../partials/sidebar.php'; ?>
+
+    <main class="dashboard">
+        <h1>Tableau de bord</h1>
+
+        <section class="dashboard-alerts" aria-label="Aperçu administrateur">
+            <article class="metric-card">
+                <span class="metric-label">Utilisateurs inscrits</span>
+                <strong class="metric-value"><?= (int) $registeredUsers ?></strong>
+                <a href="/users">Voir les utilisateurs</a>
+            </article>
+
+            <article class="metric-card metric-warning">
+                <span class="metric-label">Chambres en maintenance</span>
+                <strong class="metric-value"><?= (int) $maintenanceRooms ?></strong>
+                <a href="/chambres">Gérer les chambres</a>
+            </article>
+
+            <article class="metric-card metric-danger">
+                <span class="metric-label">Chambres non disponibles</span>
+                <strong class="metric-value"><?= (int) $unavailableRooms ?></strong>
+                <a href="/chambres">Gérer les chambres</a>
+            </article>
+        </section>
+
+        <section class="chart-panel">
+            <div class="chart-heading">
+                <div>
+                    <h2>Réservations par mois</h2>
+                    <p>Sélectionnez la période à afficher.</p>
+                </div>
+
+                <form class="period-form" action="/admin/dashboard" method="GET">
+                    <label for="start">Du</label>
+                    <input id="start" type="month" name="start" value="<?= htmlspecialchars((string) $startMonth) ?>">
+                    <label for="end">Au</label>
+                    <input id="end" type="month" name="end" value="<?= htmlspecialchars((string) $endMonth) ?>">
+                    <button type="submit">Afficher</button>
+                </form>
+            </div>
+
+            <?php
+                $maxCount = 0;
+                foreach ($monthlyReservations as $month) {
+                    $maxCount = max($maxCount, (int) $month['count']);
+                }
+                $maxCount = max(1, $maxCount);
+            ?>
+
+            <div class="bar-chart" role="img" aria-label="Diagramme des réservations mensuelles">
+                <?php foreach ($monthlyReservations as $month): ?>
+                    <?php $height = (int) round(((int) $month['count'] / $maxCount) * 100); ?>
+                    <div class="chart-column">
+                        <span class="chart-count"><?= (int) $month['count'] ?></span>
+                        <div class="chart-track">
+                            <div class="chart-bar" style="height: <?= $height ?>%;" title="<?= htmlspecialchars((string) $month['count']) ?> réservation(s)"></div>
+                        </div>
+                        <span class="chart-label"><?= htmlspecialchars((string) $month['label']) ?></span>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

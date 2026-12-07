@@ -21,7 +21,7 @@ class AuthController
     {
         $redirect = $this->validatedReservationRedirect((string) ($_GET['redirect'] ?? ''));
         if (!empty($_SESSION['user'])) {
-            if ($redirect !== null) {
+            if ($redirect !== null && $this->userModel->hasRole($_SESSION['user'], 'client')) {
                 Flight::redirect($redirect);
                 return;
             }
@@ -79,7 +79,7 @@ class AuthController
         session_regenerate_id(true);
         $_SESSION['user'] = $user;
 
-        if ($redirect !== null) {
+        if ($redirect !== null && $this->userModel->hasRole($user, 'client')) {
             Flight::redirect($redirect);
             return;
         }

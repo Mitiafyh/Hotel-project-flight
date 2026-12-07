@@ -7,6 +7,7 @@ use app\controllers\UserController;
 use app\controllers\ClientEspaceController;
 use app\controllers\ReservationController;
 use app\controllers\ClientController;
+use app\controllers\AdminDashboardController;
 use app\middlewares\SecurityHeadersMiddleware;
 use flight\Engine;
 use flight\net\Router;
@@ -29,8 +30,8 @@ $router->group('', function (Router $router) use ($app) {
 
 	$router->group('/api', function () use ($router) {
 		$router->get('/users', [ApiExampleController::class, 'getUsers']);
-		$router->get('/users/@id:[0-9]', [ApiExampleController::class, 'getUser']);
-		$router->post('/users/@id:[0-9]', [ApiExampleController::class, 'updateUser']);
+		$router->get('/users/@id:[0-9]+', [ApiExampleController::class, 'getUser']);
+		$router->post('/users/@id:[0-9]+', [ApiExampleController::class, 'updateUser']);
 	});
 
 	$router->get('/chambres', [ChambreController::class, 'index']);
@@ -75,5 +76,7 @@ $router->group('', function (Router $router) use ($app) {
 	$router->post('/reservations/@id:[0-9]+/annuler', [ReservationController::class, 'annuler']);
 	$router->get('/mes-reservations', [ClientEspaceController::class, 'mesReservations']);
 	$router->post('/mes-reservations/@id:[0-9]+/annuler', [ClientEspaceController::class, 'annulerReservation']);
+
+	$router->get('/admin/dashboard', [AdminDashboardController::class, 'index']);
 
 }, [SecurityHeadersMiddleware::class]);

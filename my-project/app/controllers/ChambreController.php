@@ -4,6 +4,7 @@ namespace app\controllers;
 
 use app\models\ChambreModel;
 use app\models\ReservationModel;
+use app\utils\Authorization;
 use Flight;
 use PDOException;
 
@@ -323,16 +324,13 @@ class ChambreController
     }
     private function requireStaff(): bool
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
-
-        if (empty($_SESSION['user'])) {
+        $user = Authorization::currentUser();
+        if ($user === null) {
             Flight::redirect('/login');
             return false;
         }
 
-        $role = (string) ($_SESSION['user']['role'] ?? '');
+        $role = (string) ($user['role'] ?? '');
         if ($role !== 'admin' && $role !== 'receptioniste') {
             Flight::halt(403, 'Accès refusé.');
             return false;

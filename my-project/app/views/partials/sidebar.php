@@ -22,6 +22,7 @@ $role = (string) ($user['role'] ?? '');
                 <li><a href="/register">Créer un compte</a></li>
                 <li><a href="/login">Se connecter</a></li>
             <?php elseif ($role === 'admin'): ?>
+                <li><a href="/admin/dashboard">Tableau de bord</a></li>
                 <li><a href="/users">Gestion des utilisateurs</a></li>
                 <li><a href="/chambres">Gestion des chambres</a></li>
                 <li><a href="/reservations">Toutes les réservations</a></li>
@@ -33,6 +34,8 @@ $role = (string) ($user['role'] ?? '');
                 <li><a href="/">Accueil / Chambres disponibles</a></li>
                 <li><a href="/mes-reservations">Mes réservations</a></li>
                 <li><a href="/profil">Mon profil</a></li>
+            <?php elseif ($role === 'visiteur'): ?>
+                <li><a href="/chambres">Chambres</a></li>
             <?php endif; ?>
 
             <?php if ($user !== null): ?>

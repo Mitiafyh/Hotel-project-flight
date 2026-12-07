@@ -4,6 +4,7 @@ namespace app\controllers;
 
 use app\models\ChambreModel;
 use app\models\ReservationModel;
+use app\utils\Authorization;
 use DateTime;
 use Flight;
 
@@ -151,11 +152,8 @@ class ClientEspaceController
 
     private function requireClient(?string $loginRedirect = null): ?array
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
-
-        if (empty($_SESSION['user'])) {
+        $user = Authorization::currentUser();
+        if ($user === null) {
             $loginUrl = '/login';
             if ($loginRedirect !== null && preg_match('#^/reserver/[0-9]+$#D', $loginRedirect) === 1) {
                 $loginUrl .= '?redirect=' . rawurlencode($loginRedirect);
@@ -164,12 +162,12 @@ class ClientEspaceController
             return null;
         }
 
-        if ((string) ($_SESSION['user']['role'] ?? '') !== 'client') {
+        if ((string) ($user['role'] ?? '') !== 'client') {
             Flight::halt(403, 'Accès réservé aux clients.');
             return null;
         }
 
-        $client = $this->reservationModel->findClientByUserId((int) $_SESSION['user']['id']);
+        $client = $this->reservationModel->findClientByUserId((int) $user['id']);
         if ($client === null) {
             Flight::halt(403, 'Fiche client introuvable.');
             return null;

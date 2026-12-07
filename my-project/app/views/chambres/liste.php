@@ -14,7 +14,7 @@
     $role = (string) ($_SESSION['user']['role'] ?? '');
     $isStaff = in_array($role, ['admin', 'receptioniste'], true);
     $isClient = ($role === 'client');
-    $isVisitor = empty($_SESSION['user']) || $role === 'visiteur';
+    $isVisitor = empty($_SESSION['user']);
     ?>
 
     <?php include __DIR__ . '/../partials/sidebar.php'; ?>

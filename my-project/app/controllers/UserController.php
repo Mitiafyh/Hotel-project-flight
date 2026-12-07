@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\models\UserModel;
+use app\utils\Authorization;
 use app\utils\PasswordPolicy;
 use Flight;
 use PDOException;
@@ -21,12 +22,13 @@ class UserController
 
     private function requireAdmin(): bool
     {
-        if (empty($_SESSION['user'])) {
+        $user = Authorization::currentUser();
+        if ($user === null) {
             Flight::redirect('/login');
             return false;
         }
 
-        if (!$this->modele->hasRole($_SESSION['user'], 'admin')) {
+        if ((string) ($user['role'] ?? '') !== 'admin') {
             Flight::halt(403, 'Accès réservé à l’administrateur.');
             return false;
         }
