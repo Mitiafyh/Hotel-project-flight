@@ -42,6 +42,14 @@ This is what the config file is for. If you need to save sensitive credentials, 
 
 ## Running the Application
 
+### Password reset configuration
+
+Set `app_url` in `app/config/config.php` to the public HTTPS address of the
+application (for example `https://hotel.example.com`). The password-reset
+feature sends its one-hour, single-use link with PHP's configured mail
+transport; configure that transport on the deployment server. No e-mail
+address, token, or secret is hard-coded in the application.
+
 ### No Dependency Setup
 
 To run the application in development, you can run these commands 

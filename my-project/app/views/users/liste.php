@@ -13,8 +13,7 @@
 
     <p>
         <a href="/users/create">+ Nouvel utilisateur</a> |
-        <a href="/chambres">Chambres</a> |
-        <a href="/logout">Déconnexion</a>
+        <a href="/chambres">Chambres</a>
     </p>
 
     <?php if (!empty($error)): ?>

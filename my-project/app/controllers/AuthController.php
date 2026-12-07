@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\models\UserModel;
+use app\utils\PasswordPolicy;
 use Flight;
 use PDOException;
 
@@ -12,9 +13,7 @@ class AuthController
 
     public function __construct()
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
+        $this->startSecureSession();
         $this->userModel = new UserModel();
     }
 
@@ -25,33 +24,47 @@ class AuthController
             return;
         }
 
-        Flight::render('auth/login');
+        Flight::render('auth/login', ['csrfToken' => $this->csrfToken()]);
     }
 
     public function login(): void
     {
         $data = Flight::request()->data->getData();
+        if (!$this->isValidCsrfToken((string) ($data['csrf_token'] ?? ''))) {
+            Flight::halt(403, 'Requête invalide. Veuillez réessayer.');
+            return;
+        }
         $email = trim((string) ($data['email'] ?? ''));
         $password = (string) ($data['password'] ?? '');
+        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
 
         if ($email === '' || $password === '') {
             Flight::render('auth/login', [
                 'error' => 'Veuillez saisir votre email et votre mot de passe.',
                 'email' => $email,
+                'csrfToken' => $this->csrfToken(),
             ]);
+            return;
+        }
+
+        if ($this->userModel->isLoginRateLimited($email, $ip)) {
+            Flight::render('auth/login', ['error' => 'Trop de tentatives. Réessayez dans 15 minutes.', 'email' => $email, 'csrfToken' => $this->csrfToken()]);
             return;
         }
 
         $user = $this->userModel->authenticate($email, $password);
 
         if ($user === null) {
+            $this->userModel->recordFailedLogin($email, $ip);
             Flight::render('auth/login', [
                 'error' => 'Email ou mot de passe incorrect.',
                 'email' => $email,
+                'csrfToken' => $this->csrfToken(),
             ]);
             return;
         }
 
+        $this->userModel->clearFailedLogins($email, $ip);
         session_regenerate_id(true);
         $_SESSION['user'] = $user;
 
@@ -65,25 +78,30 @@ class AuthController
             return;
         }
 
-        Flight::render('auth/register');
+        Flight::render('auth/register', ['csrfToken' => $this->csrfToken()]);
     }
 
     public function register(): void
     {
         $data = Flight::request()->data->getData();
+        if (!$this->isValidCsrfToken((string) ($data['csrf_token'] ?? ''))) {
+            Flight::halt(403, 'Requête invalide. Veuillez réessayer.');
+            return;
+        }
         $nom = trim((string) ($data['nom'] ?? ''));
         $prenom = trim((string) ($data['prenom'] ?? ''));
         $email = trim((string) ($data['email'] ?? ''));
         $telephone = trim((string) ($data['telephone'] ?? ''));
         $password = (string) ($data['password'] ?? '');
 
-        if ($nom === '' || $prenom === '' || $email === '' || $telephone === '' || strlen($password) < 4) {
+        if ($nom === '' || $prenom === '' || $telephone === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || !PasswordPolicy::isValid($password)) {
             Flight::render('auth/register', [
-                'error'     => 'Tous les champs sont obligatoires (mot de passe : 4 caractères min.).',
+                'error'     => 'Tous les champs sont obligatoires. ' . PasswordPolicy::message(),
                 'nom'       => $nom,
                 'prenom'    => $prenom,
                 'email'     => $email,
                 'telephone' => $telephone,
+                'csrfToken' => $this->csrfToken(),
             ]);
             return;
         }
@@ -96,6 +114,7 @@ class AuthController
                 'prenom'    => $prenom,
                 'email'     => $email,
                 'telephone' => $telephone,
+                'csrfToken' => $this->csrfToken(),
             ]);
             return;
         }
@@ -109,6 +128,7 @@ class AuthController
                 'id_role'   => (int) $clientRole['id'],
                 'role'      => 'client',
                 'telephone' => $telephone,
+                'csrfToken' => $this->csrfToken(),
             ]);
 
             Flight::redirect('/login');
@@ -125,6 +145,11 @@ class AuthController
 
     public function logout(): void
     {
+        $data = Flight::request()->data->getData();
+        if (!$this->isValidCsrfToken((string) ($data['csrf_token'] ?? ''))) {
+            Flight::halt(403, 'Requête invalide. Veuillez réessayer.');
+            return;
+        }
         $_SESSION = [];
 
         if (ini_get('session.use_cookies')) {
@@ -142,6 +167,85 @@ class AuthController
 
         session_destroy();
         Flight::redirect('/login');
+    }
+
+    public function showForgotPassword(): void
+    {
+        Flight::render('auth/forgot_password', ['csrfToken' => $this->csrfToken()]);
+    }
+
+    public function forgotPassword(): void
+    {
+        $data = Flight::request()->data->getData();
+        if (!$this->isValidCsrfToken((string) ($data['csrf_token'] ?? ''))) {
+            Flight::halt(403, 'Requête invalide. Veuillez réessayer.');
+            return;
+        }
+        $email = trim((string) ($data['email'] ?? ''));
+        $user = filter_var($email, FILTER_VALIDATE_EMAIL) ? $this->userModel->findByEmail($email) : null;
+        if ($user !== null) {
+            $this->sendResetEmail((string) $user['email'], $this->userModel->createPasswordResetToken((int) $user['id']));
+        }
+        // This intentionally does not disclose whether an account exists.
+        Flight::render('auth/forgot_password', [
+            'success' => 'Si cette adresse correspond à un compte, un lien de réinitialisation valable une heure a été envoyé.',
+            'csrfToken' => $this->csrfToken(),
+        ]);
+    }
+
+    public function showResetPassword(string $token): void
+    {
+        Flight::render('auth/reset_password', ['token' => $token, 'csrfToken' => $this->csrfToken()]);
+    }
+
+    public function resetPassword(string $token): void
+    {
+        $data = Flight::request()->data->getData();
+        if (!$this->isValidCsrfToken((string) ($data['csrf_token'] ?? ''))) {
+            Flight::halt(403, 'Requête invalide. Veuillez réessayer.');
+            return;
+        }
+        $password = (string) ($data['password'] ?? '');
+        $confirmation = (string) ($data['password_confirmation'] ?? '');
+        if ($password !== $confirmation || !PasswordPolicy::isValid($password)) {
+            $error = $password !== $confirmation ? 'Les mots de passe ne correspondent pas.' : PasswordPolicy::message();
+            Flight::render('auth/reset_password', ['token' => $token, 'csrfToken' => $this->csrfToken(), 'error' => $error]);
+            return;
+        }
+        if (!$this->userModel->resetPassword($token, $password)) {
+            Flight::render('auth/reset_password', ['token' => $token, 'csrfToken' => $this->csrfToken(), 'error' => 'Ce lien est invalide, expiré ou a déjà été utilisé.']);
+            return;
+        }
+        Flight::render('auth/login', ['success' => 'Votre mot de passe a été réinitialisé. Vous pouvez vous connecter.', 'csrfToken' => $this->csrfToken()]);
+    }
+
+    private function startSecureSession(): void
+    {
+        if (session_status() !== PHP_SESSION_NONE) return;
+        $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (int) ($_SERVER['SERVER_PORT'] ?? 0) === 443;
+        ini_set('session.use_strict_mode', '1');
+        session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => $isHttps, 'httponly' => true, 'samesite' => 'Lax']);
+        session_start();
+    }
+
+    private function csrfToken(): string
+    {
+        if (empty($_SESSION['csrf_token'])) $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        return (string) $_SESSION['csrf_token'];
+    }
+
+    private function isValidCsrfToken(string $token): bool
+    {
+        return !empty($_SESSION['csrf_token']) && hash_equals((string) $_SESSION['csrf_token'], $token);
+    }
+
+    private function sendResetEmail(string $email, string $token): void
+    {
+        $baseUrl = rtrim((string) Flight::get('app.url'), '/');
+        if ($baseUrl === '') return;
+        $link = $baseUrl . '/reset-password/' . rawurlencode($token);
+        $message = "Vous avez demandé la réinitialisation de votre mot de passe.\n\nUtilisez ce lien dans l’heure : {$link}\n\nSi vous n’êtes pas à l’origine de cette demande, ignorez cet e-mail.";
+        @mail($email, 'Réinitialisation de votre mot de passe', $message, "Content-Type: text/plain; charset=UTF-8\r\n");
     }
 
     private function redirectByRole(array $user): void

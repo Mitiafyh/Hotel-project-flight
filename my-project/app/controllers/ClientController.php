@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\models\ClientModel;
+use app\utils\PasswordPolicy;
 use Flight;
 use PDOException;
 
@@ -47,10 +48,10 @@ class ClientController
         $telephone = trim((string) ($data['telephone'] ?? ''));
         $password = (string) ($data['password'] ?? '');
 
-        if ($nom === '' || $prenom === '' || $email === '' || $telephone === '' || strlen($password) < 4) {
+        if ($nom === '' || $prenom === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $telephone === '' || !PasswordPolicy::isValid($password)) {
             Flight::render('clients/formulaire', [
                 'client' => $data,
-                'error'  => 'Tous les champs sont obligatoires (mot de passe : 4 caractères min.).',
+                'error'  => 'Tous les champs sont obligatoires. ' . PasswordPolicy::message(),
             ]);
             return;
         }
@@ -106,10 +107,18 @@ class ClientController
         $telephone = trim((string) ($data['telephone'] ?? ''));
         $password = (string) ($data['password'] ?? '');
 
-        if ($nom === '' || $prenom === '' || $email === '' || $telephone === '') {
+        if ($nom === '' || $prenom === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $telephone === '') {
             Flight::render('clients/formulaire', [
                 'client' => array_merge($existing, $data),
                 'error'  => 'Le nom, le prénom, l’email et le téléphone sont obligatoires.',
+            ]);
+            return;
+        }
+
+        if ($password !== '' && !PasswordPolicy::isValid($password)) {
+            Flight::render('clients/formulaire', [
+                'client' => array_merge($existing, $data),
+                'error'  => PasswordPolicy::message(),
             ]);
             return;
         }

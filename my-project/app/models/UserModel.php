@@ -8,10 +8,14 @@ use PDO;
 class UserModel
 {
     private PDO $pdo;
+    private const LOGIN_WINDOW_SECONDS = 900;
+    private const MAX_LOGIN_ATTEMPTS = 5;
+    private const DUMMY_PASSWORD_HASH = '$2y$10$.8cICO7AduY7LNbcYYxuF.H1DXt/QpNLngNCkzGsdp72xBtPL/1xu';
 
     public function __construct(?PDO $pdo = null)
     {
         $this->pdo = $pdo ?? Flight::db();
+        $this->ensureAuthSecurityTables();
     }
 
     public function findAllRoles(): array
@@ -103,6 +107,8 @@ class UserModel
         $user = $this->findByEmail($email);
 
         if ($user === null || empty($user['password'])) {
+            // Keep unknown-email and wrong-password responses comparable in time.
+            password_verify($password, self::DUMMY_PASSWORD_HASH);
             return null;
         }
 
@@ -117,6 +123,96 @@ class UserModel
     public function hasRole(?array $sessionUser, string $roleName): bool
     {
         return is_array($sessionUser) && (string) ($sessionUser['role'] ?? '') === $roleName;
+    }
+
+    public function isLoginRateLimited(string $email, string $ip): bool
+    {
+        $key = $this->loginAttemptKey($email, $ip);
+        $stmt = $this->pdo->prepare('SELECT attempt_count, first_attempt_at FROM login_attempts WHERE identifier_hash = ?');
+        $stmt->execute([$key]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($row === false) {
+            return false;
+        }
+
+        if (time() - (int) $row['first_attempt_at'] >= self::LOGIN_WINDOW_SECONDS) {
+            $this->pdo->prepare('DELETE FROM login_attempts WHERE identifier_hash = ?')->execute([$key]);
+            return false;
+        }
+
+        return (int) $row['attempt_count'] >= self::MAX_LOGIN_ATTEMPTS;
+    }
+
+    public function recordFailedLogin(string $email, string $ip): void
+    {
+        $key = $this->loginAttemptKey($email, $ip);
+        $now = time();
+        $stmt = $this->pdo->prepare('SELECT attempt_count, first_attempt_at FROM login_attempts WHERE identifier_hash = ?');
+        $stmt->execute([$key]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($row === false || $now - (int) $row['first_attempt_at'] >= self::LOGIN_WINDOW_SECONDS) {
+            $this->pdo->prepare('DELETE FROM login_attempts WHERE identifier_hash = ?')->execute([$key]);
+            $this->pdo->prepare('INSERT INTO login_attempts (identifier_hash, attempt_count, first_attempt_at) VALUES (?, 1, ?)')->execute([$key, $now]);
+            return;
+        }
+
+        $this->pdo->prepare('UPDATE login_attempts SET attempt_count = attempt_count + 1 WHERE identifier_hash = ?')->execute([$key]);
+    }
+
+    public function clearFailedLogins(string $email, string $ip): void
+    {
+        $this->pdo->prepare('DELETE FROM login_attempts WHERE identifier_hash = ?')->execute([$this->loginAttemptKey($email, $ip)]);
+    }
+
+    public function createPasswordResetToken(int $userId): string
+    {
+        $this->pdo->prepare('DELETE FROM password_reset_tokens WHERE user_id = ? OR expires_at < ?')->execute([$userId, time()]);
+        $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+        $this->pdo->prepare(
+            'INSERT INTO password_reset_tokens (user_id, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?)'
+        )->execute([$userId, hash('sha256', $token), time() + 3600, time()]);
+
+        return $token;
+    }
+
+    public function resetPassword(string $token, string $password): bool
+    {
+        $hash = hash('sha256', $token);
+        $stmt = $this->pdo->prepare(
+            'SELECT id, user_id FROM password_reset_tokens WHERE token_hash = ? AND used_at IS NULL AND expires_at >= ? LIMIT 1'
+        );
+        $stmt->execute([$hash, time()]);
+        $reset = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($reset === false) {
+            return false;
+        }
+
+        $this->pdo->beginTransaction();
+        try {
+            $this->pdo->prepare('UPDATE users SET password = ? WHERE id = ?')->execute([
+                password_hash($password, PASSWORD_DEFAULT), (int) $reset['user_id'],
+            ]);
+            $this->pdo->prepare('UPDATE password_reset_tokens SET used_at = ? WHERE id = ?')->execute([time(), (int) $reset['id']]);
+            $this->pdo->prepare('DELETE FROM password_reset_tokens WHERE user_id = ? AND id != ?')->execute([(int) $reset['user_id'], (int) $reset['id']]);
+            $this->pdo->commit();
+            return true;
+        } catch (\PDOException $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    private function loginAttemptKey(string $email, string $ip): string
+    {
+        return hash('sha256', strtolower(trim($email)) . '|' . $ip);
+    }
+
+    private function ensureAuthSecurityTables(): void
+    {
+        $this->pdo->exec('CREATE TABLE IF NOT EXISTS password_reset_tokens (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, token_hash VARCHAR(64) NOT NULL UNIQUE, expires_at INTEGER NOT NULL, used_at INTEGER, created_at INTEGER NOT NULL, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)');
+        $this->pdo->exec('CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_lookup ON password_reset_tokens (token_hash, expires_at)');
+        $this->pdo->exec('CREATE TABLE IF NOT EXISTS login_attempts (identifier_hash VARCHAR(64) PRIMARY KEY, attempt_count INTEGER NOT NULL, first_attempt_at INTEGER NOT NULL)');
     }
 
     public function create(array $data): int

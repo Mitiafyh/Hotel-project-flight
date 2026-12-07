@@ -14,6 +14,7 @@
     <?php endif; ?>
 
     <form action="/register" method="POST">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($csrfToken ?? '')) ?>">
         <label for="nom">Nom :</label>
         <input type="text" name="nom" id="nom" maxlength="50" value="<?= htmlspecialchars((string) ($nom ?? '')) ?>" required><br>
 
@@ -27,7 +28,8 @@
         <input type="text" name="telephone" id="telephone" maxlength="15" value="<?= htmlspecialchars((string) ($telephone ?? '')) ?>" required><br>
 
         <label for="password">Mot de passe :</label>
-        <input type="password" name="password" id="password" required><br>
+        <input type="password" name="password" id="password" minlength="8" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d\s])\S{8,128}" title="8 caractères minimum avec majuscule, minuscule, chiffre et caractère spécial" required><br>
+        <small>8 caractères minimum, avec majuscule, minuscule, chiffre et caractère spécial.</small><br>
 
         <button type="submit">Créer mon compte</button>
     </form>

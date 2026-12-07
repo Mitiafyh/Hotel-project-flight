@@ -12,8 +12,12 @@
     <?php if (!empty($error)): ?>
         <p style="color: red;"><?= htmlspecialchars((string) $error) ?></p>
     <?php endif; ?>
+    <?php if (!empty($success)): ?>
+        <p style="color: green;"><?= htmlspecialchars((string) $success) ?></p>
+    <?php endif; ?>
 
     <form action="/login" method="POST">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($csrfToken ?? '')) ?>">
         <label for="email">Email :</label>
         <input type="email" name="email" id="email" value="<?= htmlspecialchars((string) ($email ?? '')) ?>" required><br>
 
@@ -23,6 +27,6 @@
         <button type="submit">Se connecter</button>
     </form>
 
-    <p><a href="/register">Créer un compte</a></p>
+    <p><a href="/register">Créer un compte</a> | <a href="/forgot-password">Mot de passe oublié ?</a></p>
 </body>
 </html>

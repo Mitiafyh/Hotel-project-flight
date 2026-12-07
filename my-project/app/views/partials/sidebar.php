@@ -30,7 +30,7 @@ $role = (string) ($user['role'] ?? '');
                 <li><a href="/profil">Mon profil</a></li>
             <?php endif; ?>
 
-            <li><a href="/logout">Déconnexion</a></li>
+            <li><form action="/logout" method="POST"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($_SESSION['csrf_token'] ?? '')) ?>"><button type="submit">Déconnexion</button></form></li>
         </ul>
     </nav>
 </aside>

@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\models\UserModel;
+use app\utils\PasswordPolicy;
 use Flight;
 use PDOException;
 
@@ -79,11 +80,11 @@ class UserController
             }
         }
 
-        if ($nom === '' || $prenom === '' || $email === '' || strlen($password) < 4 || $idRole <= 0) {
+        if ($nom === '' || $prenom === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || !PasswordPolicy::isValid($password) || $idRole <= 0) {
             Flight::render('users/formulaire', [
                 'user'  => null,
                 'roles' => $roles,
-                'error' => 'Nom, prénom, email, rôle et mot de passe (4 caractères min.) sont obligatoires.',
+                'error' => 'Nom, prénom, email et rôle sont obligatoires. ' . PasswordPolicy::message(),
             ]);
             return;
         }
@@ -165,11 +166,20 @@ class UserController
             }
         }
 
-        if ($nom === '' || $prenom === '' || $email === '' || $idRole <= 0) {
+        if ($nom === '' || $prenom === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $idRole <= 0) {
             Flight::render('users/formulaire', [
                 'user'  => array_merge($existing, $data),
                 'roles' => $roles,
                 'error' => 'Le nom, le prénom, l’email et le rôle sont obligatoires.',
+            ]);
+            return;
+        }
+
+        if ($password !== '' && !PasswordPolicy::isValid($password)) {
+            Flight::render('users/formulaire', [
+                'user'  => array_merge($existing, $data),
+                'roles' => $roles,
+                'error' => PasswordPolicy::message(),
             ]);
             return;
         }

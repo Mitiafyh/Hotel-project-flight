@@ -9,6 +9,8 @@ DROP TABLE IF EXISTS chambres;
 DROP TABLE IF EXISTS status_res;
 DROP TABLE IF EXISTS status;
 DROP TABLE IF EXISTS categories;
+DROP TABLE IF EXISTS password_reset_tokens;
+DROP TABLE IF EXISTS login_attempts;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS roles;
 
@@ -25,6 +27,24 @@ CREATE TABLE users (
     password VARCHAR(255) NOT NULL,
     id_role INTEGER NOT NULL,
     FOREIGN KEY (id_role) REFERENCES roles(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE password_reset_tokens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    token_hash VARCHAR(64) NOT NULL UNIQUE,
+    expires_at INTEGER NOT NULL,
+    used_at INTEGER,
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_password_reset_tokens_lookup ON password_reset_tokens (token_hash, expires_at);
+
+CREATE TABLE login_attempts (
+    identifier_hash VARCHAR(64) PRIMARY KEY,
+    attempt_count INTEGER NOT NULL,
+    first_attempt_at INTEGER NOT NULL
 );
 
 CREATE TABLE clients (

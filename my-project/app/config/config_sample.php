@@ -62,6 +62,8 @@ $app->set('csp_nonce', $nonce);
  *           User Configuration               *
  **********************************************/
 return [
+	// Public HTTPS URL used in password-reset e-mails. Keep secrets out of this file.
+	'app_url' => 'https://hotel.example.com',
 	/**************************************
 	 *         Database Settings          *
 	 **************************************/
