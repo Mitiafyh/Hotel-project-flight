@@ -18,6 +18,7 @@
 
     <form action="/login" method="POST">
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($csrfToken ?? '')) ?>">
+        <input type="hidden" name="redirect" value="<?= htmlspecialchars((string) ($redirect ?? '')) ?>">
         <label for="email">Email :</label>
         <input type="email" name="email" id="email" value="<?= htmlspecialchars((string) ($email ?? '')) ?>" required><br>
 

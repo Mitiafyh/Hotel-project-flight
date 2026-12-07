@@ -19,12 +19,20 @@ class AuthController
 
     public function showLogin(): void
     {
+        $redirect = $this->validatedReservationRedirect((string) ($_GET['redirect'] ?? ''));
         if (!empty($_SESSION['user'])) {
+            if ($redirect !== null) {
+                Flight::redirect($redirect);
+                return;
+            }
             $this->redirectByRole($_SESSION['user']);
             return;
         }
 
-        Flight::render('auth/login', ['csrfToken' => $this->csrfToken()]);
+        Flight::render('auth/login', [
+            'csrfToken' => $this->csrfToken(),
+            'redirect'  => $redirect ?? '',
+        ]);
     }
 
     public function login(): void
@@ -36,6 +44,7 @@ class AuthController
         }
         $email = trim((string) ($data['email'] ?? ''));
         $password = (string) ($data['password'] ?? '');
+        $redirect = $this->validatedReservationRedirect((string) ($data['redirect'] ?? ''));
         $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
 
         if ($email === '' || $password === '') {
@@ -43,12 +52,13 @@ class AuthController
                 'error' => 'Veuillez saisir votre email et votre mot de passe.',
                 'email' => $email,
                 'csrfToken' => $this->csrfToken(),
+                'redirect' => $redirect ?? '',
             ]);
             return;
         }
 
         if ($this->userModel->isLoginRateLimited($email, $ip)) {
-            Flight::render('auth/login', ['error' => 'Trop de tentatives. Réessayez dans 15 minutes.', 'email' => $email, 'csrfToken' => $this->csrfToken()]);
+            Flight::render('auth/login', ['error' => 'Trop de tentatives. Réessayez dans 15 minutes.', 'email' => $email, 'csrfToken' => $this->csrfToken(), 'redirect' => $redirect ?? '']);
             return;
         }
 
@@ -60,6 +70,7 @@ class AuthController
                 'error' => 'Email ou mot de passe incorrect.',
                 'email' => $email,
                 'csrfToken' => $this->csrfToken(),
+                'redirect' => $redirect ?? '',
             ]);
             return;
         }
@@ -68,6 +79,10 @@ class AuthController
         session_regenerate_id(true);
         $_SESSION['user'] = $user;
 
+        if ($redirect !== null) {
+            Flight::redirect($redirect);
+            return;
+        }
         $this->redirectByRole($user);
     }
 
@@ -261,5 +276,10 @@ class AuthController
         }
 
         Flight::redirect('/chambres');
+    }
+
+    private function validatedReservationRedirect(string $redirect): ?string
+    {
+        return preg_match('#^/reserver/[0-9]+$#D', $redirect) === 1 ? $redirect : null;
     }
 }

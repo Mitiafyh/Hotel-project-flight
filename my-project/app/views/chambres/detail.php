@@ -16,7 +16,11 @@
     $role = (string) ($_SESSION['user']['role'] ?? '');
     $isStaff = in_array($role, ['admin', 'receptioniste'], true);
     $isClient = ($role === 'client');
+    $isVisitor = empty($_SESSION['user']) || $role === 'visiteur';
     $idChambre = (int) ($chambre['id'] ?? 0);
+    $reservationUrl = $isClient
+        ? '/reserver/' . $idChambre
+        : '/login?redirect=' . rawurlencode('/reserver/' . $idChambre);
     ?>
 
     <?php include __DIR__ . '/../partials/sidebar.php'; ?>
@@ -25,8 +29,8 @@
 
     <p>
         <a href="/chambres">Retour à la liste</a>
-        <?php if ($isClient): ?>
-            | <a href="/reserver/<?= $idChambre ?>"><button type="button">Réserver</button></a>
+        <?php if (!$isStaff && ($isClient || $isVisitor)): ?>
+            | <a href="<?= htmlspecialchars($reservationUrl) ?>">Réserver</a>
         <?php endif; ?>
         <?php if ($isStaff): ?>
             | <a href="/chambres/<?= $idChambre ?>/edit">Modifier</a>

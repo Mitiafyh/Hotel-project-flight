@@ -67,7 +67,7 @@ $router->group('', function (Router $router) use ($app) {
 	$router->post('/clients/@id:[0-9]+/delete', [ClientController::class, 'destroy']);
 
 
-	$router->get('/', [ClientEspaceController::class, 'catalogue']);
+	$router->get('/', [ChambreController::class, 'index']);
 	$router->get('/reserver/@id:[0-9]+', [ClientEspaceController::class, 'createReservation']);
 	$router->get('/reservations', [ReservationController::class, 'index']);
 	$router->post('/reservations', [ClientEspaceController::class, 'storeReservation']);

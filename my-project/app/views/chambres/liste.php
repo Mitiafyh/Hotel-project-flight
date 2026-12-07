@@ -14,6 +14,7 @@
     $role = (string) ($_SESSION['user']['role'] ?? '');
     $isStaff = in_array($role, ['admin', 'receptioniste'], true);
     $isClient = ($role === 'client');
+    $isVisitor = empty($_SESSION['user']) || $role === 'visiteur';
     ?>
 
     <?php include __DIR__ . '/../partials/sidebar.php'; ?>
@@ -70,8 +71,9 @@
 
                     <div class="record-actions">
                         <a class="button-link" href="/chambres/<?= $id ?>">Détails</a>
-                        <?php if ($isClient): ?>
-                            <a class="button-link button-secondary" href="/reserver/<?= $id ?>">Réserver</a>
+                        <?php if (!$isStaff && ($isClient || $isVisitor)): ?>
+                            <?php $reservationUrl = $isClient ? '/reserver/' . $id : '/login?redirect=' . rawurlencode('/reserver/' . $id); ?>
+                            <a class="button-link button-secondary" href="<?= htmlspecialchars($reservationUrl) ?>">Réserver</a>
                         <?php endif; ?>
                         <?php if ($isStaff): ?>
                             <a class="button-link button-secondary" href="/chambres/<?= $id ?>/edit">Modifier</a>

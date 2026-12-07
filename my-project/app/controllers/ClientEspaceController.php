@@ -36,7 +36,7 @@ class ClientEspaceController
     // Formulaire de réservation (/reserver/@id)
     public function createReservation(int $idChambre): void
     {
-        $client = $this->requireClient();
+        $client = $this->requireClient('/reserver/' . $idChambre);
         if ($client === null) {
             return;
         }
@@ -149,14 +149,18 @@ class ClientEspaceController
         Flight::redirect('/mes-reservations' . ($cancelled ? '?message=annulee' : '?error=annulation'));
     }
 
-    private function requireClient(): ?array
+    private function requireClient(?string $loginRedirect = null): ?array
     {
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
 
         if (empty($_SESSION['user'])) {
-            Flight::redirect('/login');
+            $loginUrl = '/login';
+            if ($loginRedirect !== null && preg_match('#^/reserver/[0-9]+$#D', $loginRedirect) === 1) {
+                $loginUrl .= '?redirect=' . rawurlencode($loginRedirect);
+            }
+            Flight::redirect($loginUrl);
             return null;
         }
 

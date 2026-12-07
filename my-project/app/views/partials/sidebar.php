@@ -7,16 +7,21 @@ $user = $_SESSION['user'] ?? null;
 $role = (string) ($user['role'] ?? '');
 ?>
 
-<?php if ($user !== null): ?>
 <aside class="sidebar">
+    <?php if ($user !== null): ?>
     <p>
         <strong><?= htmlspecialchars((string) ($user['prenom'] ?? '')) ?> <?= htmlspecialchars((string) ($user['nom'] ?? '')) ?></strong><br>
         <small>Rôle : <?= htmlspecialchars($role) ?></small>
     </p>
+    <?php endif; ?>
 
     <nav>
         <ul>
-            <?php if ($role === 'admin'): ?>
+            <?php if ($user === null): ?>
+                <li><a href="/chambres">Chambres</a></li>
+                <li><a href="/register">Créer un compte</a></li>
+                <li><a href="/login">Se connecter</a></li>
+            <?php elseif ($role === 'admin'): ?>
                 <li><a href="/users">Gestion des utilisateurs</a></li>
                 <li><a href="/chambres">Gestion des chambres</a></li>
                 <li><a href="/reservations">Toutes les réservations</a></li>
@@ -30,8 +35,9 @@ $role = (string) ($user['role'] ?? '');
                 <li><a href="/profil">Mon profil</a></li>
             <?php endif; ?>
 
-            <li><form action="/logout" method="POST"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($_SESSION['csrf_token'] ?? '')) ?>"><button type="submit">Déconnexion</button></form></li>
+            <?php if ($user !== null): ?>
+                <li><form action="/logout" method="POST"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($_SESSION['csrf_token'] ?? '')) ?>"><button type="submit">Déconnexion</button></form></li>
+            <?php endif; ?>
         </ul>
     </nav>
 </aside>
-<?php endif; ?>

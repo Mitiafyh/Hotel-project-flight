@@ -118,7 +118,8 @@ CREATE TABLE status_reservations (
 INSERT INTO roles (role) VALUES
 ('admin'),
 ('client'),
-('receptioniste');
+('receptioniste'),
+('visiteur');
 
 INSERT INTO categories (nom) VALUES
 ('simple'),
