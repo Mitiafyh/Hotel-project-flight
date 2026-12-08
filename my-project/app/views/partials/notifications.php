@@ -22,6 +22,8 @@ $messages = [
     'supprime' => 'Suppression effectuée avec succès.',
     'supprime_definitif' => 'Suppression definitive effectuee avec succes.',
     'inscription' => 'Votre compte a été créé. Vous pouvez maintenant vous connecter.',
+    'profil_modifie' => 'Votre profil a ete modifie avec succes.',
+    'motdepasse_modifie' => 'Votre mot de passe a ete modifie avec succes.',
 ];
 
 $errors = [

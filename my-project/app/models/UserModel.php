@@ -329,4 +329,36 @@ class UserModel
 
         return $stmt->rowCount() > 0;
     }
+
+    public function updateProfileIdentity(int $id, string $nom, string $email): bool
+    {
+        $stmt = $this->pdo->prepare('UPDATE users SET nom = :nom, email = :email WHERE id = :id');
+        $stmt->execute([
+            ':id' => $id,
+            ':nom' => trim($nom),
+            ':email' => trim(strtolower($email)),
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function getPasswordHashById(int $id): ?string
+    {
+        $stmt = $this->pdo->prepare('SELECT password FROM users WHERE id = ? LIMIT 1');
+        $stmt->execute([$id]);
+        $hash = $stmt->fetchColumn();
+
+        return is_string($hash) && $hash !== '' ? $hash : null;
+    }
+
+    public function updatePasswordById(int $id, string $plainPassword): bool
+    {
+        $stmt = $this->pdo->prepare('UPDATE users SET password = :password WHERE id = :id');
+        $stmt->execute([
+            ':id' => $id,
+            ':password' => password_hash($plainPassword, PASSWORD_DEFAULT),
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
 }
