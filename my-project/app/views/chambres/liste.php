@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Liste des chambres</title>
-    <link rel="stylesheet" href="/style.css?v=3">
+    <link rel="stylesheet" href="/style.css?v=4">
 </head>
 <body>
     <?php
@@ -20,6 +20,15 @@
     <?php include __DIR__ . '/../partials/sidebar.php'; ?>
 
     <h1>Liste des chambres</h1>
+
+    <form method="get" action="/chambres" class="list-toolbar">
+        <label>Recherche <input type="search" name="q" value="<?= htmlspecialchars((string) ($q ?? '')) ?>" placeholder="Numéro ou catégorie"></label>
+        <label>Catégorie <select name="category"><option value="">Toutes</option><?php foreach (($categories ?? []) as $item): ?><option value="<?= htmlspecialchars((string) $item['nom']) ?>" <?= ($category ?? '') === $item['nom'] ? 'selected' : '' ?>><?= htmlspecialchars((string) $item['nom']) ?></option><?php endforeach; ?></select></label>
+        <label>Trier par <select name="sort"><?php foreach (['numero' => 'Numéro', 'prix' => 'Prix', 'capacite' => 'Capacité', 'categorie' => 'Catégorie'] as $key => $label): ?><option value="<?= $key ?>" <?= ($sort ?? 'numero') === $key ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select></label>
+        <label>Ordre <select name="dir"><option value="ASC" <?= ($dir ?? '') === 'ASC' ? 'selected' : '' ?>>Croissant</option><option value="DESC" <?= ($dir ?? '') === 'DESC' ? 'selected' : '' ?>>Décroissant</option></select></label>
+        <label>Par page <select name="per_page"><?php foreach ([10, 25, 50] as $size): ?><option value="<?= $size ?>" <?= ($perPage ?? 10) === $size ? 'selected' : '' ?>><?= $size ?></option><?php endforeach; ?></select></label>
+        <button type="submit">Appliquer</button>
+    </form>
 
     <?php if ($isStaff): ?>
         <p>

@@ -21,8 +21,25 @@ class ReservationController
             return;
         }
 
+        $query = Flight::request()->query;
+        $q = trim((string) ($query->q ?? ''));
+        $status = (string) ($query->status ?? '');
+        if (!in_array($status, ['', 'en attente', 'confirmée', 'annulée'], true)) $status = '';
+        $sort = (string) ($query->sort ?? 'date');
+        $dir = strtoupper((string) ($query->dir ?? 'DESC')) === 'ASC' ? 'ASC' : 'DESC';
+        $perPage = (int) ($query->per_page ?? 10);
+        if (!in_array($perPage, [10, 25, 50], true)) $perPage = 10;
+        $result = $this->reservationModel->searchPage($q, $status, $sort, $dir, $perPage, max(1, (int) ($query->page ?? 1)));
         Flight::render('reservations/liste', [
-            'reservations' => $this->reservationModel->findAll(),
+            'reservations' => $result['rows'],
+            'total' => $result['total'],
+            'page' => $result['page'],
+            'pages' => $result['pages'],
+            'perPage' => $perPage,
+            'q' => $q,
+            'status' => $status,
+            'sort' => $sort,
+            'dir' => $dir,
         ]);
     }
 

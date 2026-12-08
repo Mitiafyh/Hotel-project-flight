@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestion des réservations</title>
-    <link rel="stylesheet" href="/style.css?v=3">
+    <link rel="stylesheet" href="/style.css?v=4">
 </head>
 <body>
     <?php include __DIR__ . '/../partials/notifications.php'; ?>
@@ -13,6 +13,15 @@
 
         <main class="content">
             <h1>Gestion des réservations</h1>
+
+            <form method="get" action="/reservations" class="list-toolbar">
+                <label>Recherche <input type="search" name="q" value="<?= htmlspecialchars((string) ($q ?? '')) ?>" placeholder="Client ou chambre"></label>
+                <label>Statut <select name="status"><option value="">Tous</option><?php foreach (['en attente', 'confirmée', 'annulée'] as $item): ?><option value="<?= htmlspecialchars($item) ?>" <?= ($status ?? '') === $item ? 'selected' : '' ?>><?= htmlspecialchars(ucfirst($item)) ?></option><?php endforeach; ?></select></label>
+                <label>Trier par <select name="sort"><?php foreach (['date' => 'Arrivée', 'chambre' => 'Chambre', 'client' => 'Client', 'statut' => 'Statut', 'montant' => 'Montant'] as $key => $label): ?><option value="<?= $key ?>" <?= ($sort ?? 'date') === $key ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select></label>
+                <label>Ordre <select name="dir"><option value="ASC" <?= ($dir ?? '') === 'ASC' ? 'selected' : '' ?>>Croissant</option><option value="DESC" <?= ($dir ?? '') === 'DESC' ? 'selected' : '' ?>>Décroissant</option></select></label>
+                <label>Par page <select name="per_page"><?php foreach ([10, 25, 50] as $size): ?><option value="<?= $size ?>" <?= ($perPage ?? 10) === $size ? 'selected' : '' ?>><?= $size ?></option><?php endforeach; ?></select></label>
+                <button type="submit">Appliquer</button>
+            </form>
 
             <?php if (($_GET['message'] ?? '') === 'confirmee'): ?>
                 <p>La réservation a été confirmée.</p>
@@ -23,9 +32,10 @@
             <?php elseif (($_GET['error'] ?? '') === 'annulation'): ?>
                 <p role="alert">Cette réservation ne peut plus être annulée.</p>
             <?php endif; ?>
+            <?php $paginationPage = $page ?? 1; $paginationPages = $pages ?? 1; $paginationTotal = $total ?? 0; include __DIR__ . '/../partials/pagination.php'; ?>
 
             <?php if (empty($reservations)): ?>
-                <p>Aucune réservation enregistrée.</p>
+                <p role="status"><?= ($total ?? 0) === 0 ? 'Aucune réservation ne correspond aux critères choisis.' : 'Aucune réservation enregistrée.' ?></p>
             <?php else: ?>
                 <ul class="booking-list">
                     <?php foreach ($reservations as $reservation): ?>
@@ -60,5 +70,11 @@
             <?php endif; ?>
         </main>
     </div>
+    <script nonce="<?= htmlspecialchars((string) Flight::get('csp_nonce'), ENT_QUOTES, 'UTF-8') ?>">
+        document.querySelectorAll('.list-toolbar input[type="search"]').forEach((input) => {
+            let timer;
+            input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => input.form.requestSubmit(), 350); });
+        });
+    </script>
 </body>
 </html>

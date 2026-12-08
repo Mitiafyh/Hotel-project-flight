@@ -22,8 +22,25 @@ class ChambreController
     // Liste des chambres
     public function index(): void
     {
-        $chambres = $this->reservationModel->addAvailabilityToRooms($this->modele->findAll());
-        Flight::render('chambres/liste', ['chambres' => $chambres]);
+        $query = Flight::request()->query;
+        $q = trim((string) ($query->q ?? '')); $category = (string) ($query->category ?? '');
+        $sort = (string) ($query->sort ?? 'numero'); $dir = strtoupper((string) ($query->dir ?? 'ASC')) === 'DESC' ? 'DESC' : 'ASC';
+        $perPage = (int) ($query->per_page ?? 10);
+        if (!in_array($perPage, [10, 25, 50], true)) $perPage = 10;
+        $result = $this->modele->searchPage($q, $category, $sort, $dir, $perPage, max(1, (int) ($query->page ?? 1)));
+        $categories = $this->modele->findAllCategories();
+        Flight::render('chambres/liste', [
+            'chambres' => $this->reservationModel->addAvailabilityToRooms($result['rows']),
+            'total' => $result['total'],
+            'page' => $result['page'],
+            'pages' => $result['pages'],
+            'perPage' => $perPage,
+            'q' => $q,
+            'category' => $category,
+            'sort' => $sort,
+            'dir' => $dir,
+            'categories' => $categories,
+        ]);
     }
 
     // Détail d'une chambre (consultation publique)

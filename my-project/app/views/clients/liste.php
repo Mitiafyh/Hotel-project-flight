@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestion des clients</title>
-    <link rel="stylesheet" href="/style.css?v=3">
+    <link rel="stylesheet" href="/style.css?v=4">
 </head>
 <body>
     <?php include __DIR__ . '/../partials/notifications.php'; ?>
@@ -15,7 +15,21 @@
         <main class="content">
             <h1>Gestion des clients</h1>
 
+            <?php if (($_GET['error'] ?? '') === 'suppression'): ?><p role="alert">Suppression impossible : ce client possède des réservations.</p><?php endif; ?>
+
             <p><a href="/clients/create">+ Nouveau client</a></p>
+
+            <form method="get" action="/clients" class="list-toolbar">
+                <label>Recherche <input type="search" name="q" value="<?= htmlspecialchars((string) ($q ?? '')) ?>" placeholder="Nom, email, téléphone"></label>
+                <label>Trier par <select name="sort">
+                    <?php foreach (['id' => 'Ajout', 'nom' => 'Nom', 'prenom' => 'Prénom', 'email' => 'Email', 'telephone' => 'Téléphone', 'date' => 'Date de création'] as $key => $label): ?>
+                        <option value="<?= $key ?>" <?= ($sort ?? 'id') === $key ? 'selected' : '' ?>><?= $label ?></option>
+                    <?php endforeach; ?>
+                </select></label>
+                <label>Ordre <select name="dir"><option value="ASC" <?= ($dir ?? '') === 'ASC' ? 'selected' : '' ?>>Croissant</option><option value="DESC" <?= ($dir ?? '') === 'DESC' ? 'selected' : '' ?>>Décroissant</option></select></label>
+                <label>Par page <select name="per_page"><?php foreach ([10, 25, 50] as $size): ?><option value="<?= $size ?>" <?= ($perPage ?? 10) === $size ? 'selected' : '' ?>><?= $size ?></option><?php endforeach; ?></select></label>
+                <button type="submit">Appliquer</button>
+            </form>
 
             <?php if (!empty($error)): ?>
                 <p style="color: red;"><?= htmlspecialchars((string) $error) ?></p>
@@ -42,7 +56,18 @@
                     </article>
                 <?php endforeach; ?>
             </div>
+            <?php if (empty($clients)): ?><p role="status">Aucun client ne correspond à cette recherche.</p><?php endif; ?>
+            <?php $paginationPage = $page ?? 1; $paginationPages = $pages ?? 1; $paginationTotal = $total ?? 0; include __DIR__ . '/../partials/pagination.php'; ?>
         </main>
     </div>
+    <script nonce="<?= htmlspecialchars((string) Flight::get('csp_nonce'), ENT_QUOTES, 'UTF-8') ?>">
+        document.querySelectorAll('.list-toolbar input[type="search"]').forEach((input) => {
+            let timer;
+            input.addEventListener('input', () => {
+                clearTimeout(timer);
+                timer = setTimeout(() => input.form.requestSubmit(), 350);
+            });
+        });
+    </script>
 </body>
 </html>

@@ -38,6 +38,58 @@ class ChambreModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    public function searchPage(string $search, string $category, string $sort, string $direction, int $limit, int $page): array
+    {
+        $columns = [
+            'numero' => 'ch.numero',
+            'prix' => 'ch.prix',
+            'capacite' => 'ch.capacite',
+            'categorie' => 'c.nom',
+        ];
+        $order = $columns[$sort] ?? $columns['numero'];
+        $direction = strtoupper($direction) === 'DESC' ? 'DESC' : 'ASC';
+        $limit = min(100, max(1, $limit));
+        $page = max(1, $page);
+        $from = ' FROM chambres ch JOIN categories c ON ch.id_categorie = c.id';
+        $conditions = [];
+        $params = [];
+
+        if ($search !== '') {
+            $conditions[] = '(ch.numero LIKE :numero OR c.nom LIKE :categorie)';
+            $params[':numero'] = '%' . $search . '%';
+            $params[':categorie'] = '%' . $search . '%';
+        }
+        if ($category !== '') {
+            $conditions[] = 'c.nom = :category';
+            $params[':category'] = $category;
+        }
+
+        $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
+        $count = $this->pdo->prepare('SELECT COUNT(*)' . $from . $where);
+        $count->execute($params);
+        $total = (int) $count->fetchColumn();
+        $pages = max(1, (int) ceil($total / $limit));
+        $page = min($page, $pages);
+        $stmt = $this->pdo->prepare(
+            'SELECT ch.id, ch.numero, ch.id_categorie, ch.capacite, ch.cuisine, ch.description, ch.prix, ch.photo, c.nom AS categorie'
+            . $from . $where
+            . " ORDER BY $order $direction, ch.id ASC LIMIT :limit OFFSET :offset"
+        );
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value, PDO::PARAM_STR);
+        }
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', ($page - 1) * $limit, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return [
+            'rows' => $stmt->fetchAll(PDO::FETCH_ASSOC),
+            'total' => $total,
+            'page' => $page,
+            'pages' => $pages,
+        ];
+    }
+
     public function findById(int $id): ?array
     {
         $sql = '

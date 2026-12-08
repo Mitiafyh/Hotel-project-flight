@@ -23,8 +23,23 @@ class ClientController
             return;
         }
 
-        $clients = $this->modele->findAll();
-        Flight::render('clients/liste', ['clients' => $clients]);
+        $query = Flight::request()->query;
+        $search = trim((string) ($query->q ?? ''));
+        $sort = (string) ($query->sort ?? 'id');
+        $direction = strtoupper((string) ($query->dir ?? 'DESC')) === 'ASC' ? 'ASC' : 'DESC';
+        $perPage = (int) ($query->per_page ?? 10);
+        if (!in_array($perPage, [10, 25, 50], true)) $perPage = 10;
+        $result = $this->modele->searchPage($search, $sort, $direction, $perPage, max(1, (int) ($query->page ?? 1)));
+        Flight::render('clients/liste', [
+            'clients' => $result['rows'],
+            'total' => $result['total'],
+            'page' => $result['page'],
+            'pages' => $result['pages'],
+            'perPage' => $perPage,
+            'q' => $search,
+            'sort' => $sort,
+            'dir' => $direction,
+        ]);
     }
 
     public function create(): void
@@ -151,11 +166,7 @@ class ClientController
             $this->modele->delete($id);
             Flight::redirect('/clients?message=supprime');
         } catch (PDOException $e) {
-            $clients = $this->modele->findAll();
-            Flight::render('clients/liste', [
-                'clients' => $clients,
-                'error'   => 'Suppression impossible : ce client possède des réservations.',
-            ]);
+            Flight::redirect('/clients?error=suppression');
         }
     }
 

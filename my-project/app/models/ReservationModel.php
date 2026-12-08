@@ -249,6 +249,81 @@ class ReservationModel
         return $rows;
     }
 
+    public function searchPage(string $search, string $status, string $sort, string $direction, int $limit, int $page): array
+    {
+        $columns = [
+            'date' => 'r.date_debut',
+            'chambre' => 'ch.numero',
+            'client' => 'u.nom',
+            'statut' => 'sres.nom',
+            'montant' => '(julianday(r.date_fin) - julianday(r.date_debut)) * ch.prix',
+        ];
+        $order = $columns[$sort] ?? $columns['date'];
+        $direction = strtoupper($direction) === 'ASC' ? 'ASC' : 'DESC';
+        $limit = min(100, max(1, $limit));
+        $page = max(1, $page);
+        $from = '
+            FROM reservations r
+            JOIN chambres ch ON ch.id = r.id_chambre
+            JOIN categories cat ON cat.id = ch.id_categorie
+            JOIN clients c ON c.id = r.id_client
+            JOIN users u ON u.id = c.id_user
+            JOIN status_reservations sr ON sr.id_reservation = r.id AND sr.date_fin IS NULL
+            JOIN status_res sres ON sres.id = sr.id_status_res
+        ';
+        $conditions = [];
+        $params = [];
+
+        if ($search !== '') {
+            $conditions[] = '(u.nom LIKE :nom OR u.prenom LIKE :prenom OR ch.numero LIKE :numero)';
+            $pattern = '%' . $search . '%';
+            $params[':nom'] = $pattern;
+            $params[':prenom'] = $pattern;
+            $params[':numero'] = $pattern;
+        }
+        if ($status !== '') {
+            $conditions[] = 'sres.nom = :status';
+            $params[':status'] = $status;
+        }
+
+        $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
+        $count = $this->pdo->prepare('SELECT COUNT(*)' . $from . $where);
+        $count->execute($params);
+        $total = (int) $count->fetchColumn();
+        $pages = max(1, (int) ceil($total / $limit));
+        $page = min($page, $pages);
+        $stmt = $this->pdo->prepare(
+            'SELECT r.id, r.id_chambre, r.date_debut, r.date_fin,
+                    ch.numero AS chambre_numero, ch.prix AS chambre_prix,
+                    cat.nom AS categorie_nom, c.id AS client_id,
+                    u.nom AS client_nom, u.prenom AS client_prenom, sres.nom AS statut'
+            . $from . $where
+            . " ORDER BY $order $direction, r.id DESC LIMIT :limit OFFSET :offset"
+        );
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value, PDO::PARAM_STR);
+        }
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', ($page - 1) * $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        foreach ($rows as &$row) {
+            $start = new DateTime((string) $row['date_debut']);
+            $end = new DateTime((string) $row['date_fin']);
+            $row['nuits'] = max(1, (int) $start->diff($end)->days);
+            $row['montant_total'] = $row['nuits'] * (float) $row['chambre_prix'];
+        }
+        unset($row);
+
+        return [
+            'rows' => $rows,
+            'total' => $total,
+            'page' => $page,
+            'pages' => $pages,
+        ];
+    }
+
     public function create(array $data): int
     {
         $this->pdo->beginTransaction();
