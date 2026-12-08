@@ -2,16 +2,27 @@
 PRAGMA foreign_keys = ON;
 
 DROP TABLE IF EXISTS status_reservations;
+
 DROP TABLE IF EXISTS reservations;
+
 DROP TABLE IF EXISTS chambres_status;
+
 DROP TABLE IF EXISTS clients;
+
 DROP TABLE IF EXISTS chambres;
+
 DROP TABLE IF EXISTS status_res;
+
 DROP TABLE IF EXISTS status;
+
 DROP TABLE IF EXISTS categories;
+
 DROP TABLE IF EXISTS password_reset_tokens;
+
 DROP TABLE IF EXISTS login_attempts;
+
 DROP TABLE IF EXISTS users;
+
 DROP TABLE IF EXISTS roles;
 
 CREATE TABLE roles (
@@ -26,7 +37,7 @@ CREATE TABLE users (
     email VARCHAR(100) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
     id_role INTEGER NOT NULL,
-    FOREIGN KEY (id_role) REFERENCES roles(id) ON DELETE RESTRICT
+    FOREIGN KEY (id_role) REFERENCES roles (id) ON DELETE RESTRICT
 );
 
 CREATE TABLE password_reset_tokens (
@@ -36,7 +47,7 @@ CREATE TABLE password_reset_tokens (
     expires_at INTEGER NOT NULL,
     used_at INTEGER,
     created_at INTEGER NOT NULL,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
 CREATE INDEX idx_password_reset_tokens_lookup ON password_reset_tokens (token_hash, expires_at);
@@ -51,13 +62,15 @@ CREATE TABLE clients (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     id_user INTEGER NOT NULL UNIQUE,
     telephone VARCHAR(15) NOT NULL,
+    statut VARCHAR(20) NOT NULL DEFAULT 'actif',
     date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (id_user) REFERENCES users(id) ON DELETE RESTRICT
+    FOREIGN KEY (id_user) REFERENCES users (id) ON DELETE RESTRICT
 );
 
 CREATE TABLE categories (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    nom VARCHAR(50) NOT NULL UNIQUE
+    nom VARCHAR(50) NOT NULL UNIQUE,
+    statut VARCHAR(20) NOT NULL DEFAULT 'actif'
 );
 
 CREATE TABLE chambres (
@@ -67,9 +80,10 @@ CREATE TABLE chambres (
     capacite INTEGER NOT NULL CHECK (capacite > 0),
     cuisine BOOLEAN NOT NULL DEFAULT 0,
     description TEXT,
-    prix NUMERIC(10,2) NOT NULL CHECK (prix > 0),
+    prix NUMERIC(10, 2) NOT NULL CHECK (prix > 0),
     photo VARCHAR(255),
-    FOREIGN KEY (id_categorie) REFERENCES categories(id) ON DELETE RESTRICT
+    statut VARCHAR(20) NOT NULL DEFAULT 'actif',
+    FOREIGN KEY (id_categorie) REFERENCES categories (id) ON DELETE RESTRICT
 );
 
 CREATE TABLE status (
@@ -83,9 +97,12 @@ CREATE TABLE chambres_status (
     id_status INTEGER NOT NULL,
     date_debut TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     date_fin TIMESTAMP,
-    CHECK (date_fin IS NULL OR date_fin > date_debut),
-    FOREIGN KEY (id_chambre) REFERENCES chambres(id) ON DELETE RESTRICT,
-    FOREIGN KEY (id_status) REFERENCES status(id) ON DELETE RESTRICT
+    CHECK (
+        date_fin IS NULL
+        OR date_fin > date_debut
+    ),
+    FOREIGN KEY (id_chambre) REFERENCES chambres (id) ON DELETE RESTRICT,
+    FOREIGN KEY (id_status) REFERENCES status (id) ON DELETE RESTRICT
 );
 
 CREATE TABLE reservations (
@@ -95,8 +112,8 @@ CREATE TABLE reservations (
     date_debut TIMESTAMP NOT NULL,
     date_fin TIMESTAMP NOT NULL,
     CHECK (date_fin > date_debut),
-    FOREIGN KEY (id_client) REFERENCES clients(id) ON DELETE RESTRICT,
-    FOREIGN KEY (id_chambre) REFERENCES chambres(id) ON DELETE RESTRICT
+    FOREIGN KEY (id_client) REFERENCES clients (id) ON DELETE RESTRICT,
+    FOREIGN KEY (id_chambre) REFERENCES chambres (id) ON DELETE RESTRICT
 );
 
 CREATE TABLE status_res (
@@ -110,42 +127,51 @@ CREATE TABLE status_reservations (
     id_status_res INTEGER NOT NULL,
     date_debut TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     date_fin TIMESTAMP,
-    CHECK (date_fin IS NULL OR date_fin > date_debut),
-    FOREIGN KEY (id_reservation) REFERENCES reservations(id) ON DELETE RESTRICT,
-    FOREIGN KEY (id_status_res) REFERENCES status_res(id) ON DELETE RESTRICT
+    CHECK (
+        date_fin IS NULL
+        OR date_fin > date_debut
+    ),
+    FOREIGN KEY (id_reservation) REFERENCES reservations (id) ON DELETE RESTRICT,
+    FOREIGN KEY (id_status_res) REFERENCES status_res (id) ON DELETE RESTRICT
 );
 
-INSERT INTO roles (role) VALUES
-('admin'),
-('client'),
-('receptioniste'),
-('visiteur');
+INSERT INTO
+    roles (role)
+VALUES ('admin'),
+    ('client'),
+    ('receptioniste'),
+    ('visiteur');
 
-INSERT INTO categories (nom) VALUES
-('simple'),
-('familiale'),
-('couple'),
-('individuelle'),
-('suite');
+INSERT INTO
+    categories (nom)
+VALUES ('simple'),
+    ('familiale'),
+    ('couple'),
+    ('individuelle'),
+    ('suite');
 
-INSERT INTO status (nom) VALUES
-('disponible'),
-('occupée'),
-('non disponible'),
-('en maintenance');
+INSERT INTO
+    status (nom)
+VALUES ('disponible'),
+    ('occupée'),
+    ('non disponible'),
+    ('en maintenance');
 
-INSERT INTO status_res (nom) VALUES
-('en attente'),
-('confirmée'),
-('annulée');
+INSERT INTO
+    status_res (nom)
+VALUES ('en attente'),
+    ('confirmée'),
+    ('annulée');
 
-
-INSERT INTO users (nom, prenom, email, password, id_role)
-SELECT
-    'Mathieu',
-    'Noah',
-    'admin@gmail.com',
-    '$2y$10$.8cICO7AduY7LNbcYYxuF.H1DXt/QpNLngNCkzGsdp72xBtPL/1xu',
-    id
+INSERT INTO
+    users (
+        nom,
+        prenom,
+        email,
+        password,
+        id_role
+    )
+SELECT 'Mathieu', 'Noah', 'admin@gmail.com', '$2y$10$.8cICO7AduY7LNbcYYxuF.H1DXt/QpNLngNCkzGsdp72xBtPL/1xu', id
 FROM roles
-WHERE role = 'admin';
+WHERE
+    role = 'admin';

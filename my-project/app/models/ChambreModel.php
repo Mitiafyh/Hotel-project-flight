@@ -29,6 +29,7 @@ class ChambreModel
                 c.nom AS categorie
             FROM chambres AS ch
             JOIN categories AS c ON ch.id_categorie = c.id
+            WHERE ch.statut = "actif" AND c.statut = "actif"
             ORDER BY ch.numero ASC
         ';
 
@@ -53,6 +54,11 @@ class ChambreModel
         $from = ' FROM chambres ch JOIN categories c ON ch.id_categorie = c.id';
         $conditions = [];
         $params = [];
+
+        $conditions[] = 'ch.statut = :chambre_actif';
+        $params[':chambre_actif'] = 'actif';
+        $conditions[] = 'c.statut = :categorie_actif';
+        $params[':categorie_actif'] = 'actif';
 
         if ($search !== '') {
             $conditions[] = '(ch.numero LIKE :numero OR c.nom LIKE :categorie)';
@@ -105,7 +111,7 @@ class ChambreModel
                 c.nom AS categorie
             FROM chambres AS ch
             JOIN categories AS c ON ch.id_categorie = c.id
-            WHERE ch.id = ?
+            WHERE ch.id = ? AND ch.statut = "actif" AND c.statut = "actif"
             LIMIT 1
         ';
 
@@ -137,7 +143,7 @@ class ChambreModel
     }
     public function findAllCategories(): array
     {
-        $sql = 'SELECT id, nom FROM categories ORDER BY nom ASC';
+        $sql = 'SELECT id, nom FROM categories WHERE statut = "actif" ORDER BY nom ASC';
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute();
 
@@ -171,8 +177,11 @@ class ChambreModel
     }
     public function delete(int $id): bool
     {
-        $sql = 'DELETE FROM chambres WHERE id = :id';
+        $sql = 'UPDATE chambres SET statut = :statut WHERE id = :id AND statut != :statut';
         $stmt = $this->pdo->prepare($sql);
-        return $stmt->execute([':id' => $id]);
+        return $stmt->execute([
+            ':id' => $id,
+            ':statut' => 'supprime',
+        ]);
     }
 }

@@ -42,7 +42,7 @@
                         <span class="status-pill" data-status="<?= htmlspecialchars((string) $r['statut']) ?>"><?= htmlspecialchars((string) $r['statut']) ?></span>
                         <?php if (in_array((string) ($r['statut'] ?? ''), ['en attente', 'confirmée'], true)): ?>
                             <div class="booking-actions">
-                                <form action="/mes-reservations/<?= (int) $r['id'] ?>/annuler" method="POST" data-confirm="Annuler cette réservation ?">
+                                <form action="/mes-reservations/<?= (int) $r['id'] ?>/annuler" method="POST" data-confirm="Annuler cette réservation ?" onsubmit="return confirm('Voulez-vous vraiment annuler cette réservation ?');">
                                     <button class="button-danger" type="submit">Annuler</button>
                                 </form>
                             </div>

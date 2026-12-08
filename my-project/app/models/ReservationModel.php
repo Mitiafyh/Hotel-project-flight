@@ -21,7 +21,7 @@ class ReservationModel
             SELECT c.id, c.id_user, c.telephone, u.nom, u.prenom, u.email
             FROM clients c
             INNER JOIN users u ON u.id = c.id_user
-            WHERE c.id_user = ?
+            WHERE c.id_user = ? AND c.statut = "actif"
             LIMIT 1
         ');
         $stmt->execute([$userId]);
@@ -191,9 +191,11 @@ class ReservationModel
             FROM reservations r
             INNER JOIN chambres ch ON ch.id = r.id_chambre
             INNER JOIN categories cat ON cat.id = ch.id_categorie
-            INNER JOIN status_reservations sr ON sr.id_reservation = r.id AND sr.date_fin IS NULL
-            INNER JOIN status_res sres ON sres.id = sr.id_status_res
-            WHERE r.id_client = ?
+                        INNER JOIN status_reservations sr ON sr.id_reservation = r.id AND sr.date_fin IS NULL
+                        INNER JOIN status_res sres ON sres.id = sr.id_status_res
+                        WHERE r.id_client = ?
+                            AND ch.statut = "actif"
+                            AND cat.statut = "actif"
             ORDER BY r.date_debut DESC, r.id DESC
         ';
         $stmt = $this->pdo->prepare($sql);
@@ -232,8 +234,11 @@ class ReservationModel
             INNER JOIN categories cat ON cat.id = ch.id_categorie
             INNER JOIN clients c ON c.id = r.id_client
             INNER JOIN users u ON u.id = c.id_user
-            INNER JOIN status_reservations sr ON sr.id_reservation = r.id AND sr.date_fin IS NULL
-            INNER JOIN status_res sres ON sres.id = sr.id_status_res
+                        INNER JOIN status_reservations sr ON sr.id_reservation = r.id AND sr.date_fin IS NULL
+                        INNER JOIN status_res sres ON sres.id = sr.id_status_res
+                        WHERE ch.statut = "actif"
+                            AND cat.statut = "actif"
+                            AND c.statut = "actif"
             ORDER BY r.date_debut DESC, r.id DESC
         ');
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -273,6 +278,13 @@ class ReservationModel
         ';
         $conditions = [];
         $params = [];
+
+        $conditions[] = 'ch.statut = :chambre_actif';
+        $params[':chambre_actif'] = 'actif';
+        $conditions[] = 'cat.statut = :categorie_actif';
+        $params[':categorie_actif'] = 'actif';
+        $conditions[] = 'c.statut = :client_actif';
+        $params[':client_actif'] = 'actif';
 
         if ($search !== '') {
             $conditions[] = '(u.nom LIKE :nom OR u.prenom LIKE :prenom OR ch.numero LIKE :numero)';

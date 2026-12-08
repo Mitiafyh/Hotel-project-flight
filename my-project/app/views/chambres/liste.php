@@ -86,7 +86,7 @@
                         <?php endif; ?>
                         <?php if ($isStaff): ?>
                             <a class="button-link button-secondary" href="/chambres/<?= $id ?>/edit">Modifier</a>
-                            <form action="/chambres/<?= $id ?>/delete" method="POST" data-confirm="Supprimer cette chambre ?">
+                            <form action="/chambres/<?= $id ?>/delete" method="POST" data-confirm="Supprimer cette chambre ?" onsubmit="return confirm('Voulez-vous vraiment supprimer cette chambre ?');">
                                 <button class="button-danger" type="submit">Supprimer</button>
                             </form>
                         <?php endif; ?>

@@ -29,6 +29,7 @@ class ClientModel
                 u.email
             FROM clients c
             INNER JOIN users u ON u.id = c.id_user
+            WHERE c.statut = "actif"
             ORDER BY c.id DESC
         ';
         $stmt = $this->pdo->prepare($sql);
@@ -54,6 +55,9 @@ class ClientModel
         $from = ' FROM clients c INNER JOIN users u ON u.id = c.id_user';
         $conditions = [];
         $params = [];
+
+        $conditions[] = 'c.statut = :statut_actif';
+        $params[':statut_actif'] = 'actif';
 
         if ($search !== '') {
             $conditions[] = '(u.nom LIKE :nom OR u.prenom LIKE :prenom OR u.email LIKE :email OR c.telephone LIKE :telephone)';
@@ -105,7 +109,7 @@ class ClientModel
                 u.email
             FROM clients c
             INNER JOIN users u ON u.id = c.id_user
-            WHERE c.id = ?
+            WHERE c.id = ? AND c.statut = "actif"
             LIMIT 1
         ';
         $stmt = $this->pdo->prepare($sql);
@@ -169,23 +173,10 @@ class ClientModel
             return false;
         }
 
-        $this->pdo->beginTransaction();
-
-        try {
-            // Échoue si le client a des réservations (ON DELETE RESTRICT)
-            $stmtClient = $this->pdo->prepare('DELETE FROM clients WHERE id = ?');
-            $stmtClient->execute([$id]);
-
-            $stmtUser = $this->pdo->prepare('DELETE FROM users WHERE id = ?');
-            $stmtUser->execute([(int) $existing['id_user']]);
-
-            $this->pdo->commit();
-            return true;
-        } catch (\Throwable $e) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
-            throw $e;
-        }
+        $stmt = $this->pdo->prepare('UPDATE clients SET statut = :statut WHERE id = :id AND statut != :statut');
+        return $stmt->execute([
+            ':id' => $id,
+            ':statut' => 'supprime',
+        ]);
     }
 }

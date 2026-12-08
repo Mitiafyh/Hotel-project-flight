@@ -323,14 +323,7 @@ class ChambreController
         try {
             $deleted = $this->modele->delete($id);
 
-            if ($deleted && !empty($existing['photo'])) {
-                $photoFile = __DIR__ . '/../../public' . $existing['photo'];
-                if (file_exists($photoFile)) {
-                    unlink($photoFile);
-                }
-            }
-
-            Flight::redirect('/chambres?message=supprime');
+            Flight::redirect('/chambres?' . ($deleted ? 'message=supprime' : 'error=suppression'));
         } catch (PDOException $e) {
             $chambres = $this->modele->findAll();
             Flight::render('chambres/liste', [
