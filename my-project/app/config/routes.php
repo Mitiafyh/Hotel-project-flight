@@ -8,6 +8,7 @@ use app\controllers\ClientEspaceController;
 use app\controllers\ReservationController;
 use app\controllers\ClientController;
 use app\controllers\AdminDashboardController;
+use app\controllers\ProfileController;
 use app\middlewares\SecurityHeadersMiddleware;
 use flight\Engine;
 use flight\net\Router;
@@ -78,6 +79,9 @@ $router->group('', function (Router $router) use ($app) {
 	$router->post('/reservations/@id:[0-9]+/annuler', [ReservationController::class, 'annuler']);
 	$router->get('/mes-reservations', [ClientEspaceController::class, 'mesReservations']);
 	$router->post('/mes-reservations/@id:[0-9]+/annuler', [ClientEspaceController::class, 'annulerReservation']);
+	$router->get('/profil', [ProfileController::class, 'show']);
+	$router->post('/profil', [ProfileController::class, 'updateIdentity']);
+	$router->post('/profil/password', [ProfileController::class, 'updatePassword']);
 
 	$router->get('/admin/dashboard', [AdminDashboardController::class, 'index']);
 

@@ -66,4 +66,6 @@ app/config/services.php
 php -l app/config/services.php
 php -r "require 'vendor/autoload.php'; \$ds = DIRECTORY_SEPARATOR; \$config = require 'app/config/config.php'; \$app = Flight::app(); require 'app/config/services.php'; var_dump(Flight::db()->query('SELECT count(*) FROM categories')->fetchColumn());"
 
-<!-- Si la base database/hotel.db est déjà initialisée avec votre script SQL, cette commande affichera 5 (le nombre de catégories insérées). -->
+
+Alain12Bruno!
+alain@gmail.com
