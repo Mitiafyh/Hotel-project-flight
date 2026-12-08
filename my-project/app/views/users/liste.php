@@ -34,7 +34,7 @@
                 </dl>
                 <div class="record-actions">
                     <a class="button-link button-secondary" href="/users/<?= (int) $u['id'] ?>/edit">Modifier</a>
-                    <form action="/users/<?= (int) $u['id'] ?>/delete" method="POST" onsubmit="return confirm('Supprimer cet utilisateur ?');">
+                    <form action="/users/<?= (int) $u['id'] ?>/delete" method="POST" data-confirm="Supprimer cet utilisateur ?">
                         <button class="button-danger" type="submit">Supprimer</button>
                     </form>
                 </div>

@@ -59,7 +59,7 @@
                                             <button type="submit">Confirmer</button>
                                         </form>
                                     <?php endif; ?>
-                                    <form action="/reservations/<?= (int) $reservation['id'] ?>/annuler" method="POST" onsubmit="return confirm('Annuler cette réservation ?');">
+                                    <form action="/reservations/<?= (int) $reservation['id'] ?>/annuler" method="POST" data-confirm="Annuler cette réservation ?">
                                         <button class="button-danger" type="submit">Annuler</button>
                                     </form>
                                 </div>

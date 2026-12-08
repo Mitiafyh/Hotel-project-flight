@@ -64,44 +64,63 @@ if (isset($errors[$queryError])) {
 
 <script nonce="<?= htmlspecialchars((string) Flight::get('csp_nonce')) ?>">
 (() => {
-    const container = document.getElementById('toast-container');
-    const overlay = document.getElementById('loading-overlay');
+    const initUiBehavior = () => {
+        const container = document.getElementById('toast-container');
+        const overlay = document.getElementById('loading-overlay');
 
-    if (container) {
-        container.querySelectorAll('.toast').forEach((toast, index) => {
-            const close = () => {
-                toast.classList.add('toast-leaving');
-                window.setTimeout(() => toast.remove(), 220);
-            };
-            toast.querySelector('.toast-close')?.addEventListener('click', close);
-            window.setTimeout(close, 5200 + (index * 500));
-        });
-    }
+        if (container) {
+            container.querySelectorAll('.toast').forEach((toast, index) => {
+                const close = () => {
+                    toast.classList.add('toast-leaving');
+                    window.setTimeout(() => toast.remove(), 220);
+                };
+                toast.querySelector('.toast-close')?.addEventListener('click', close);
+                window.setTimeout(close, 5200 + (index * 500));
+            });
+        }
 
-    document.querySelectorAll('form').forEach((form) => {
-        form.addEventListener('submit', (event) => {
-            if (form.dataset.loading === 'done') return;
+        document.querySelectorAll('form').forEach((form) => {
+            form.addEventListener('submit', (event) => {
+                if (form.dataset.loading === 'done') {
+                    event.preventDefault();
+                    return;
+                }
 
-            if (typeof form.onsubmit === 'function') {
-                const result = form.onsubmit(event);
-                if (result === false) return;
-            }
+                if (!form.checkValidity()) return;
 
-            if (!form.checkValidity()) return;
+                const action = String(form.getAttribute('action') || '').toLowerCase();
+                const confirmMessage = form.getAttribute('data-confirm');
+                const isDestructiveAction = confirmMessage !== null || action.includes('/delete') || action.includes('/annuler');
 
-            form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach((control) => {
-                control.disabled = true;
-                control.dataset.originalText = control.textContent || '';
-                if (control.tagName === 'BUTTON') {
-                    control.innerHTML = '<span class="button-spinner" aria-hidden="true"></span> Chargement...';
+                if (isDestructiveAction) {
+                    const message = (confirmMessage || 'Confirmer cette action ?').trim();
+                    if (!window.confirm(message)) {
+                        event.preventDefault();
+                        return;
+                    }
+                }
+
+                form.dataset.loading = 'done';
+                form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach((control) => {
+                    control.disabled = true;
+                    control.dataset.originalText = control.textContent || '';
+                    if (control.tagName === 'BUTTON') {
+                        control.innerHTML = '<span class="button-spinner" aria-hidden="true"></span> Chargement...';
+                    }
+                });
+
+                if (overlay) {
+                    overlay.classList.add('is-visible');
+                    overlay.setAttribute('aria-hidden', 'false');
                 }
             });
-
-            if (overlay) {
-                overlay.classList.add('is-visible');
-                overlay.setAttribute('aria-hidden', 'false');
-            }
         });
-    });
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initUiBehavior, { once: true });
+    } else {
+        initUiBehavior();
+    }
 })();
 </script>
