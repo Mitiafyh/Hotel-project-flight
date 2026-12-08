@@ -36,7 +36,7 @@ CREATE TABLE users (
     prenom VARCHAR(50) NOT NULL,
     email VARCHAR(100) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
-    id_role INTEGER NOT NULL,
+    id_role INTEGER DEFAULT 2,
     FOREIGN KEY (id_role) REFERENCES roles (id) ON DELETE RESTRICT
 );
 
@@ -221,3 +221,8 @@ WHERE sres.nom = 'en attente'
   AND ch.deleted_at IS NULL
   AND cat.deleted_at IS NULL
   AND c.deleted_at IS NULL;
+
+
+  INSERT INTO users (nom, prenom, email, password, id_role) 
+  SELECT nom, prenom, email, password, id_role
+  FROM userss;
