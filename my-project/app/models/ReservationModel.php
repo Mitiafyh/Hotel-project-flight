@@ -21,7 +21,7 @@ class ReservationModel
             SELECT c.id, c.id_user, c.telephone, u.nom, u.prenom, u.email
             FROM clients c
             INNER JOIN users u ON u.id = c.id_user
-            WHERE c.id_user = ? AND c.statut = "actif"
+            WHERE c.id_user = ? AND c.deleted_at IS NULL
             LIMIT 1
         ');
         $stmt->execute([$userId]);
@@ -194,8 +194,8 @@ class ReservationModel
                         INNER JOIN status_reservations sr ON sr.id_reservation = r.id AND sr.date_fin IS NULL
                         INNER JOIN status_res sres ON sres.id = sr.id_status_res
                         WHERE r.id_client = ?
-                            AND ch.statut = "actif"
-                            AND cat.statut = "actif"
+                            AND ch.deleted_at IS NULL
+                            AND cat.deleted_at IS NULL
             ORDER BY r.date_debut DESC, r.id DESC
         ';
         $stmt = $this->pdo->prepare($sql);
@@ -236,9 +236,9 @@ class ReservationModel
             INNER JOIN users u ON u.id = c.id_user
                         INNER JOIN status_reservations sr ON sr.id_reservation = r.id AND sr.date_fin IS NULL
                         INNER JOIN status_res sres ON sres.id = sr.id_status_res
-                        WHERE ch.statut = "actif"
-                            AND cat.statut = "actif"
-                            AND c.statut = "actif"
+                        WHERE ch.deleted_at IS NULL
+                            AND cat.deleted_at IS NULL
+                            AND c.deleted_at IS NULL
             ORDER BY r.date_debut DESC, r.id DESC
         ');
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -279,12 +279,9 @@ class ReservationModel
         $conditions = [];
         $params = [];
 
-        $conditions[] = 'ch.statut = :chambre_actif';
-        $params[':chambre_actif'] = 'actif';
-        $conditions[] = 'cat.statut = :categorie_actif';
-        $params[':categorie_actif'] = 'actif';
-        $conditions[] = 'c.statut = :client_actif';
-        $params[':client_actif'] = 'actif';
+        $conditions[] = 'ch.deleted_at IS NULL';
+        $conditions[] = 'cat.deleted_at IS NULL';
+        $conditions[] = 'c.deleted_at IS NULL';
 
         if ($search !== '') {
             $conditions[] = '(u.nom LIKE :nom OR u.prenom LIKE :prenom OR ch.numero LIKE :numero)';

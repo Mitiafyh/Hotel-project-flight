@@ -29,7 +29,7 @@ class ChambreModel
                 c.nom AS categorie
             FROM chambres AS ch
             JOIN categories AS c ON ch.id_categorie = c.id
-            WHERE ch.statut = "actif" AND c.statut = "actif"
+            WHERE ch.deleted_at IS NULL AND c.deleted_at IS NULL
             ORDER BY ch.numero ASC
         ';
 
@@ -55,10 +55,8 @@ class ChambreModel
         $conditions = [];
         $params = [];
 
-        $conditions[] = 'ch.statut = :chambre_actif';
-        $params[':chambre_actif'] = 'actif';
-        $conditions[] = 'c.statut = :categorie_actif';
-        $params[':categorie_actif'] = 'actif';
+        $conditions[] = 'ch.deleted_at IS NULL';
+        $conditions[] = 'c.deleted_at IS NULL';
 
         if ($search !== '') {
             $conditions[] = '(ch.numero LIKE :numero OR c.nom LIKE :categorie)';
@@ -111,7 +109,7 @@ class ChambreModel
                 c.nom AS categorie
             FROM chambres AS ch
             JOIN categories AS c ON ch.id_categorie = c.id
-            WHERE ch.id = ? AND ch.statut = "actif" AND c.statut = "actif"
+            WHERE ch.id = ? AND ch.deleted_at IS NULL AND c.deleted_at IS NULL
             LIMIT 1
         ';
 
@@ -143,7 +141,7 @@ class ChambreModel
     }
     public function findAllCategories(): array
     {
-        $sql = 'SELECT id, nom FROM categories WHERE statut = "actif" ORDER BY nom ASC';
+        $sql = 'SELECT id, nom FROM categories WHERE deleted_at IS NULL ORDER BY nom ASC';
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute();
 
@@ -177,11 +175,42 @@ class ChambreModel
     }
     public function delete(int $id): bool
     {
-        $sql = 'UPDATE chambres SET statut = :statut WHERE id = :id AND statut != :statut';
+        $sql = 'UPDATE chambres SET deleted_at = CURRENT_TIMESTAMP WHERE id = :id AND deleted_at IS NULL';
         $stmt = $this->pdo->prepare($sql);
-        return $stmt->execute([
-            ':id' => $id,
-            ':statut' => 'supprime',
-        ]);
+        return $stmt->execute([':id' => $id]);
+    }
+
+    public function findByIdWithDeleted(int $id): ?array
+    {
+        $sql = '
+            SELECT
+                ch.id,
+                ch.numero,
+                ch.id_categorie,
+                ch.capacite,
+                ch.cuisine,
+                ch.description,
+                ch.prix,
+                ch.photo,
+                ch.deleted_at,
+                c.nom AS categorie,
+                c.deleted_at AS categorie_deleted_at
+            FROM chambres AS ch
+            JOIN categories AS c ON ch.id_categorie = c.id
+            WHERE ch.id = ?
+            LIMIT 1
+        ';
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$id]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $row !== false ? $row : null;
+    }
+
+    public function forceDelete(int $id): bool
+    {
+        $stmt = $this->pdo->prepare('DELETE FROM chambres WHERE id = :id');
+        return $stmt->execute([':id' => $id]);
     }
 }

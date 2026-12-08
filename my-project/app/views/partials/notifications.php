@@ -20,6 +20,7 @@ $messages = [
     'cree' => 'Création effectuée avec succès.',
     'modifie' => 'Modification effectuée avec succès.',
     'supprime' => 'Suppression effectuée avec succès.',
+    'supprime_definitif' => 'Suppression definitive effectuee avec succes.',
     'inscription' => 'Votre compte a été créé. Vous pouvez maintenant vous connecter.',
 ];
 
@@ -27,6 +28,7 @@ $errors = [
     'indisponible' => 'Cette chambre n’est plus disponible pour cette période.',
     'annulation' => 'La réservation n’a pas pu être annulée.',
     'suppression' => 'La suppression n’a pas pu être effectuée.',
+    'force_suppression' => 'La suppression definitive a echoue (entites liees ou droits insuffisants).',
 ];
 
 if (isset($messages[$queryMessage])) {

@@ -41,6 +41,7 @@ $router->group('', function (Router $router) use ($app) {
 	$router->get('/chambres/@id:[0-9]+/edit', [ChambreController::class, 'edit']);
 	$router->post('/chambres/@id:[0-9]+/update', [ChambreController::class, 'update']);
 	$router->post('/chambres/@id:[0-9]+/delete', [ChambreController::class, 'destroy']);
+	$router->post('/chambres/@id:[0-9]+/force-delete', [ChambreController::class, 'forceDestroy']);
 
 	$router->get('/login', [AuthController::class, 'showLogin']);
 	$router->post('/login', [AuthController::class, 'login']);
@@ -66,6 +67,7 @@ $router->group('', function (Router $router) use ($app) {
 	$router->get('/clients/@id:[0-9]+/edit', [ClientController::class, 'edit']);
 	$router->post('/clients/@id:[0-9]+/update', [ClientController::class, 'update']);
 	$router->post('/clients/@id:[0-9]+/delete', [ClientController::class, 'destroy']);
+	$router->post('/clients/@id:[0-9]+/force-delete', [ClientController::class, 'forceDestroy']);
 
 
 	$router->get('/', [ChambreController::class, 'index']);

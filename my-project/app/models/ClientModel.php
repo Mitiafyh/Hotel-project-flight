@@ -29,7 +29,7 @@ class ClientModel
                 u.email
             FROM clients c
             INNER JOIN users u ON u.id = c.id_user
-            WHERE c.statut = "actif"
+            WHERE c.deleted_at IS NULL
             ORDER BY c.id DESC
         ';
         $stmt = $this->pdo->prepare($sql);
@@ -56,18 +56,15 @@ class ClientModel
         $conditions = [];
         $params = [];
 
-        $conditions[] = 'c.statut = :statut_actif';
-        $params[':statut_actif'] = 'actif';
+        $conditions[] = 'c.deleted_at IS NULL';
 
         if ($search !== '') {
             $conditions[] = '(u.nom LIKE :nom OR u.prenom LIKE :prenom OR u.email LIKE :email OR c.telephone LIKE :telephone)';
             $pattern = '%' . $search . '%';
-            $params = [
-                ':nom' => $pattern,
-                ':prenom' => $pattern,
-                ':email' => $pattern,
-                ':telephone' => $pattern,
-            ];
+            $params[':nom'] = $pattern;
+            $params[':prenom'] = $pattern;
+            $params[':email'] = $pattern;
+            $params[':telephone'] = $pattern;
         }
 
         $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
@@ -109,7 +106,7 @@ class ClientModel
                 u.email
             FROM clients c
             INNER JOIN users u ON u.id = c.id_user
-            WHERE c.id = ? AND c.statut = "actif"
+            WHERE c.id = ? AND c.deleted_at IS NULL
             LIMIT 1
         ';
         $stmt = $this->pdo->prepare($sql);
@@ -173,10 +170,66 @@ class ClientModel
             return false;
         }
 
-        $stmt = $this->pdo->prepare('UPDATE clients SET statut = :statut WHERE id = :id AND statut != :statut');
-        return $stmt->execute([
-            ':id' => $id,
-            ':statut' => 'supprime',
-        ]);
+        $stmt = $this->pdo->prepare('UPDATE clients SET deleted_at = CURRENT_TIMESTAMP WHERE id = :id AND deleted_at IS NULL');
+        return $stmt->execute([':id' => $id]);
+    }
+
+    public function findByIdWithDeleted(int $id): ?array
+    {
+        $sql = '
+            SELECT
+                c.id,
+                c.id_user,
+                c.telephone,
+                c.date_creation,
+                c.deleted_at,
+                u.nom,
+                u.prenom,
+                u.email
+            FROM clients c
+            INNER JOIN users u ON u.id = c.id_user
+            WHERE c.id = ?
+            LIMIT 1
+        ';
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$id]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $row !== false ? $row : null;
+    }
+
+    public function forceDelete(int $id): bool
+    {
+        $existing = $this->findByIdWithDeleted($id);
+        if ($existing === null) {
+            return false;
+        }
+
+        $this->pdo->beginTransaction();
+
+        try {
+            $stmtClient = $this->pdo->prepare('DELETE FROM clients WHERE id = :id');
+            $stmtClient->execute([':id' => $id]);
+
+            if ($stmtClient->rowCount() <= 0) {
+                $this->pdo->rollBack();
+                return false;
+            }
+
+            $stmtUser = $this->pdo->prepare('DELETE FROM users WHERE id = :id_user');
+            $ok = $stmtUser->execute([':id_user' => (int) $existing['id_user']]);
+            if (!$ok) {
+                $this->pdo->rollBack();
+                return false;
+            }
+
+            $this->pdo->commit();
+            return true;
+        } catch (\Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $e;
+        }
     }
 }

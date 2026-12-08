@@ -170,6 +170,20 @@ class ClientController
         }
     }
 
+    public function forceDestroy(int $id): void
+    {
+        if (!$this->requireAdmin()) {
+            return;
+        }
+
+        try {
+            $deleted = $this->modele->forceDelete($id);
+            Flight::redirect('/clients?' . ($deleted ? 'message=supprime_definitif' : 'error=force_suppression'));
+        } catch (PDOException $e) {
+            Flight::redirect('/clients?error=force_suppression');
+        }
+    }
+
     private function requireStaff(): bool
     {
         $user = Authorization::currentUser();
@@ -181,6 +195,22 @@ class ClientController
         $role = (string) ($user['role'] ?? '');
         if ($role !== 'receptioniste' && $role !== 'admin') {
             Flight::halt(403, 'Accès réservé à la réception.');
+            return false;
+        }
+
+        return true;
+    }
+
+    private function requireAdmin(): bool
+    {
+        $user = Authorization::currentUser();
+        if ($user === null) {
+            Flight::redirect('/login');
+            return false;
+        }
+
+        if ((string) ($user['role'] ?? '') !== 'admin') {
+            Flight::halt(403, 'Suppression definitive reservee a l\'administrateur.');
             return false;
         }
 
