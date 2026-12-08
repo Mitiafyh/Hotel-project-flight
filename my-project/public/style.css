@@ -656,6 +656,149 @@ p[style*="color: red"] {
     line-height: 1.2;
 }
 
+.toast-container {
+    position: fixed;
+    z-index: 1000;
+    top: 18px;
+    right: 18px;
+    display: grid;
+    width: min(380px, calc(100vw - 36px));
+    gap: 10px;
+}
+
+.toast {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) 28px;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 12px;
+    border: 1px solid var(--line);
+    border-left-width: 4px;
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: 0 12px 36px rgb(34 49 40 / 18%);
+    animation: toast-enter 220ms ease-out both;
+}
+
+.toast-success {
+    border-left-color: var(--success);
+}
+
+.toast-error {
+    border-left-color: var(--danger);
+}
+
+.toast-icon {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    border-radius: 50%;
+    color: #fff;
+    background: var(--success);
+    font-weight: 800;
+}
+
+.toast-error .toast-icon {
+    background: var(--danger);
+}
+
+.toast-message {
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.toast-close {
+    min-height: 28px;
+    width: 28px;
+    padding: 0;
+    border: 0;
+    color: var(--muted);
+    background: transparent;
+}
+
+.toast-close:hover {
+    color: var(--ink);
+    background: transparent;
+    transform: none;
+}
+
+.toast-leaving {
+    animation: toast-leave 220ms ease-in both;
+}
+
+.loading-overlay {
+    position: fixed;
+    z-index: 999;
+    inset: 0;
+    display: grid;
+    visibility: hidden;
+    place-items: center;
+    opacity: 0;
+    background: rgb(32 59 49 / 20%);
+    backdrop-filter: blur(2px);
+    transition: opacity 140ms ease, visibility 140ms ease;
+}
+
+.loading-overlay.is-visible {
+    visibility: visible;
+    opacity: 1;
+}
+
+.loading-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 190px;
+    justify-content: center;
+    padding: 16px 20px;
+    border-radius: 8px;
+    color: var(--ink);
+    background: #fff;
+    box-shadow: 0 12px 36px rgb(34 49 40 / 20%);
+    font-weight: 700;
+}
+
+.loading-spinner,
+.button-spinner {
+    display: inline-block;
+    border-radius: 50%;
+    border-style: solid;
+    animation: spin 700ms linear infinite;
+}
+
+.loading-spinner {
+    width: 22px;
+    height: 22px;
+    border-width: 3px;
+    border-color: var(--line);
+    border-top-color: var(--forest);
+}
+
+.button-spinner {
+    width: 14px;
+    height: 14px;
+    margin-right: 6px;
+    vertical-align: -2px;
+    border-width: 2px;
+    border-color: rgb(255 255 255 / 45%);
+    border-top-color: #fff;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes toast-enter {
+    from { opacity: 0; transform: translateX(18px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes toast-leave {
+    to { opacity: 0; transform: translateX(18px); }
+}
+
 @media (max-width: 1100px) {
     .booking-list {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);

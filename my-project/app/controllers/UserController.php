@@ -110,7 +110,7 @@ class UserController
                 'role'      => $roleName,
                 'telephone' => $telephone,
             ]);
-            Flight::redirect('/users');
+            Flight::redirect('/users?message=cree');
         } catch (PDOException $e) {
             Flight::render('users/formulaire', [
                 'user'  => null,
@@ -196,7 +196,7 @@ class UserController
                 'role'      => $roleName,
                 'telephone' => $telephone,
             ]);
-            Flight::redirect('/users');
+            Flight::redirect('/users?message=modifie');
         } catch (PDOException $e) {
             Flight::render('users/formulaire', [
                 'user'  => array_merge($existing, $data),
@@ -223,7 +223,7 @@ class UserController
 
         try {
             $this->modele->delete($id);
-            Flight::redirect('/users');
+            Flight::redirect('/users?message=supprime');
         } catch (PDOException $e) {
             $users = $this->modele->findAll();
             Flight::render('users/liste', [

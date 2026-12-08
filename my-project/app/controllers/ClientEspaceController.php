@@ -112,7 +112,7 @@ class ClientEspaceController
                 'date_fin'   => $tsFin,
             ]);
 
-            Flight::redirect('/mes-reservations');
+            Flight::redirect('/mes-reservations?message=confirmee');
         } catch (\Throwable $e) {
             Flight::render('client_espace/reserver', [
                 'client'  => $client,

@@ -7,6 +7,8 @@
     <link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
+    <?php include __DIR__ . '/../partials/notifications.php'; ?>
+
     <h1>Créer un compte client</h1>
 
     <?php if (!empty($error)): ?>

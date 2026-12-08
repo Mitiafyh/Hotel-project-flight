@@ -65,7 +65,7 @@ class ClientController
                 'telephone' => $telephone,
                 'password'  => $password,
             ]);
-            Flight::redirect('/clients');
+            Flight::redirect('/clients?message=cree');
         } catch (PDOException $e) {
             Flight::render('clients/formulaire', [
                 'client' => $data,
@@ -132,7 +132,7 @@ class ClientController
                 'telephone' => $telephone,
                 'password'  => $password,
             ]);
-            Flight::redirect('/clients');
+            Flight::redirect('/clients?message=modifie');
         } catch (PDOException $e) {
             Flight::render('clients/formulaire', [
                 'client' => array_merge($existing, $data),
@@ -149,7 +149,7 @@ class ClientController
 
         try {
             $this->modele->delete($id);
-            Flight::redirect('/clients');
+            Flight::redirect('/clients?message=supprime');
         } catch (PDOException $e) {
             $clients = $this->modele->findAll();
             Flight::render('clients/liste', [

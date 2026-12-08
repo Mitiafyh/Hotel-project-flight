@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
+    <?php include __DIR__ . '/../partials/notifications.php'; ?>
     <div class="layout">
         <?php include __DIR__ . '/../partials/sidebar.php'; ?>
 

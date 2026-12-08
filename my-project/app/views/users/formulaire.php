@@ -8,6 +8,7 @@
 </head>
 <body>
     <?php include __DIR__ . '/../partials/sidebar.php'; ?>
+    <?php include __DIR__ . '/../partials/notifications.php'; ?>
 
     <h1><?= !empty($user['id']) ? 'Modifier un utilisateur' : 'Créer un utilisateur' ?></h1>
 

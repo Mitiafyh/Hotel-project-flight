@@ -144,7 +144,7 @@ class ChambreController
                 'photo'        => $photoPath,
             ]);
 
-            Flight::redirect('/chambres');
+            Flight::redirect('/chambres?message=cree');
         } catch (PDOException $e) {
             if ($photoPath !== null && file_exists(__DIR__ . '/../../public' . $photoPath)) {
                 unlink(__DIR__ . '/../../public' . $photoPath);
@@ -283,7 +283,7 @@ class ChambreController
                 'photo'        => $photoPath,
             ]);
 
-            Flight::redirect('/chambres');
+            Flight::redirect('/chambres?message=modifie');
         } catch (PDOException $e) {
             $categories = $this->modele->findAllCategories();
             Flight::render('chambres/formulaire', [
@@ -313,7 +313,7 @@ class ChambreController
                 }
             }
 
-            Flight::redirect('/chambres');
+            Flight::redirect('/chambres?message=supprime');
         } catch (PDOException $e) {
             $chambres = $this->modele->findAll();
             Flight::render('chambres/liste', [

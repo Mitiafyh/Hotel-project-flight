@@ -8,6 +8,7 @@
 </head>
 <body>
     <?php include __DIR__ . '/../partials/sidebar.php'; ?>
+    <?php include __DIR__ . '/../partials/notifications.php'; ?>
 
     <main class="dashboard">
         <h1>Tableau de bord</h1>

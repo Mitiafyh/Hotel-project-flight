@@ -146,7 +146,7 @@ class AuthController
                 'csrfToken' => $this->csrfToken(),
             ]);
 
-            Flight::redirect('/login');
+            Flight::redirect('/login?message=inscription');
         } catch (PDOException $e) {
             Flight::render('auth/register', [
                 'error'     => 'Impossible de créer le compte (cet email est peut-être déjà utilisé).',

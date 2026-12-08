@@ -72,6 +72,8 @@
             <button type="submit">Supprimer</button>
         </form>
     <?php endif; ?>
+
+    <?php include __DIR__ . '/../partials/notifications.php'; ?>
 </body>
 
 </html>

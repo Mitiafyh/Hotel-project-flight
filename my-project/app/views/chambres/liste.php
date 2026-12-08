@@ -86,5 +86,7 @@
             <?php endforeach; ?>
         </div>
     <?php endif; ?>
+
+    <?php include __DIR__ . '/../partials/notifications.php'; ?>
 </body>
 </html>
