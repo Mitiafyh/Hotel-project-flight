@@ -32,6 +32,9 @@ class AdminDashboardController
 
         $startInput = trim((string) (Flight::request()->query->start ?? ''));
         $endInput = trim((string) (Flight::request()->query->end ?? ''));
+        $revenuePeriodInput = trim((string) (Flight::request()->query->revenue_period ?? 'all'));
+        $allowedRevenuePeriods = ['all', 'day', 'week', 'month'];
+        $revenuePeriod = in_array($revenuePeriodInput, $allowedRevenuePeriods, true) ? $revenuePeriodInput : 'all';
 
         $today = new DateTimeImmutable('today');
         $defaultStart = $today->modify('-11 months')->modify('first day of this month');
@@ -68,9 +71,14 @@ class AdminDashboardController
             'registeredUsers' => $this->modele->countRegisteredUsers(),
             'maintenanceRooms' => $this->modele->countRoomsByStatus('en maintenance'),
             'unavailableRooms' => $this->modele->countRoomsByStatus('non disponible'),
+            'todayReservations' => $this->modele->countTodayReservations(),
+            'totalRevenue' => $this->modele->totalReservationsRevenueByPeriod($revenuePeriod),
+            'pendingReservations' => $this->modele->countPendingReservations(),
             'monthlyReservations' => $monthly,
             'startMonth' => $startMonth->format('Y-m'),
             'endMonth' => $endMonth->format('Y-m'),
+            'revenuePeriod' => $revenuePeriod,
+            'revenuePeriodLabel' => $this->revenuePeriodLabel($revenuePeriod),
         ]);
     }
 
@@ -103,5 +111,20 @@ class AdminDashboardController
         ];
 
         return $months[(int) $date->format('n')] . ' ' . $date->format('Y');
+    }
+
+    private function revenuePeriodLabel(string $period): string
+    {
+        if ($period === 'day') {
+            return 'du jour';
+        }
+        if ($period === 'week') {
+            return 'de la semaine';
+        }
+        if ($period === 'month') {
+            return 'du mois';
+        }
+
+        return 'total';
     }
 }
