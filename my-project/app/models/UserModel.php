@@ -269,7 +269,7 @@ class UserModel
             if (!empty($data['password'])) {
                 $sql = '
                     UPDATE users
-                    SET nom = :nom, prenom = :prenom, email = :email, password = :password, id_role = :id_role
+                    SET nom = :nom, prenom = :prenom, email = :email, password = :password
                     WHERE id = :id
                 ';
                 $params = [
@@ -278,7 +278,7 @@ class UserModel
                     ':prenom'   => trim((string) $data['prenom']),
                     ':email'    => trim(strtolower((string) $data['email'])),
                     ':password' => password_hash((string) $data['password'], PASSWORD_DEFAULT),
-                    ':id_role'  => (int) $data['id_role'],
+        
                 ];
             } else {
                 $sql = '
