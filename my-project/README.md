@@ -1,6 +1,20 @@
 # Flight PHP Skeleton App
 
 ## Lancement projet
-On va dans : Hotel-project-flight/my-project
+cd Hotel-project-flight/my-project
 
-tape dans le console: `php -S localhost:8000 -t public`
+php -S localhost:8000 -t public
+
+## Utilisateur par défaut
+
+### Admin
+email: admin@gmail.com
+mdp: admin
+
+### Receptioniste
+email: miantra@gmail.com
+mdp:miantra
+
+### Client
+email: mitia@gmail.com
+mdp: mitia
