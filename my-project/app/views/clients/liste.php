@@ -7,6 +7,14 @@
     <link rel="stylesheet" href="/style.css?v=4">
 </head>
 <body>
+    <?php
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+    $role = (string) ($_SESSION['user']['role'] ?? '');
+    $isAdmin = ($role === 'admin');
+    ?>
+
     <?php include __DIR__ . '/../partials/notifications.php'; ?>
 
     <div class="layout">
@@ -52,6 +60,11 @@
                             <form action="/clients/<?= (int) $c['id'] ?>/delete" method="POST" data-confirm="Supprimer ce client ?">
                                 <button class="button-danger" type="submit">Supprimer</button>
                             </form>
+                            <?php if ($isAdmin): ?>
+                                <form action="/clients/<?= (int) $c['id'] ?>/force-delete" method="POST" data-confirm="Suppression definitive : continuer ?" onsubmit="return confirm('Suppression definitive: cette action est irreversible. Continuer ?');">
+                                    <button class="button-danger" type="submit">Suppression definitive</button>
+                                </form>
+                            <?php endif; ?>
                         </div>
                     </article>
                 <?php endforeach; ?>

@@ -62,7 +62,7 @@ CREATE TABLE clients (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     id_user INTEGER NOT NULL UNIQUE,
     telephone VARCHAR(15) NOT NULL,
-    statut VARCHAR(20) NOT NULL DEFAULT 'actif',
+    deleted_at TIMESTAMP,
     date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (id_user) REFERENCES users (id) ON DELETE RESTRICT
 );
@@ -70,7 +70,7 @@ CREATE TABLE clients (
 CREATE TABLE categories (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nom VARCHAR(50) NOT NULL UNIQUE,
-    statut VARCHAR(20) NOT NULL DEFAULT 'actif'
+    deleted_at TIMESTAMP
 );
 
 CREATE TABLE chambres (
@@ -82,7 +82,7 @@ CREATE TABLE chambres (
     description TEXT,
     prix NUMERIC(10, 2) NOT NULL CHECK (prix > 0),
     photo VARCHAR(255),
-    statut VARCHAR(20) NOT NULL DEFAULT 'actif',
+    deleted_at TIMESTAMP,
     FOREIGN KEY (id_categorie) REFERENCES categories (id) ON DELETE RESTRICT
 );
 

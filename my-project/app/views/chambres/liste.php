@@ -13,6 +13,7 @@
     }
     $role = (string) ($_SESSION['user']['role'] ?? '');
     $isStaff = in_array($role, ['admin', 'receptioniste'], true);
+    $isAdmin = ($role === 'admin');
     $isClient = ($role === 'client');
     $isVisitor = empty($_SESSION['user']);
     ?>
@@ -89,6 +90,11 @@
                             <form action="/chambres/<?= $id ?>/delete" method="POST" data-confirm="Supprimer cette chambre ?" onsubmit="return confirm('Voulez-vous vraiment supprimer cette chambre ?');">
                                 <button class="button-danger" type="submit">Supprimer</button>
                             </form>
+                            <?php if ($isAdmin): ?>
+                                <form action="/chambres/<?= $id ?>/force-delete" method="POST" data-confirm="Suppression definitive : continuer ?" onsubmit="return confirm('Suppression definitive: cette action est irreversible. Continuer ?');">
+                                    <button class="button-danger" type="submit">Suppression definitive</button>
+                                </form>
+                            <?php endif; ?>
                         <?php endif; ?>
                     </div>
                 </article>

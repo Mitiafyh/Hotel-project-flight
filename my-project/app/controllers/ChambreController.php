@@ -332,6 +332,34 @@ class ChambreController
             ]);
         }
     }
+
+    // Suppression definitive d'une chambre (admin uniquement)
+    public function forceDestroy(int $id): void
+    {
+        if (!$this->requireAdmin()) { return; }
+
+        $existing = $this->modele->findByIdWithDeleted($id);
+        if ($existing === null) {
+            Flight::notFound();
+            return;
+        }
+
+        try {
+            $deleted = $this->modele->forceDelete($id);
+
+            if ($deleted && !empty($existing['photo'])) {
+                $photoFile = __DIR__ . '/../../public' . $existing['photo'];
+                if (file_exists($photoFile)) {
+                    unlink($photoFile);
+                }
+            }
+
+            Flight::redirect('/chambres?' . ($deleted ? 'message=supprime_definitif' : 'error=force_suppression'));
+        } catch (PDOException $e) {
+            Flight::redirect('/chambres?error=force_suppression');
+        }
+    }
+
     private function requireStaff(): bool
     {
         $user = Authorization::currentUser();
@@ -343,6 +371,22 @@ class ChambreController
         $role = (string) ($user['role'] ?? '');
         if ($role !== 'admin' && $role !== 'receptioniste') {
             Flight::halt(403, 'Accès refusé.');
+            return false;
+        }
+
+        return true;
+    }
+
+    private function requireAdmin(): bool
+    {
+        $user = Authorization::currentUser();
+        if ($user === null) {
+            Flight::redirect('/login');
+            return false;
+        }
+
+        if ((string) ($user['role'] ?? '') !== 'admin') {
+            Flight::halt(403, 'Suppression definitive reservee a l\'administrateur.');
             return false;
         }
 
