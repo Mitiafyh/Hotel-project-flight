@@ -20,6 +20,24 @@
                 <a href="/users">Voir les utilisateurs</a>
             </article>
 
+            <article class="metric-card">
+                <span class="metric-label">Commandes du jour</span>
+                <strong class="metric-value"><?= (int) $todayReservations ?></strong>
+                <a href="/reservations">Voir les réservations</a>
+            </article>
+
+            <article class="metric-card">
+                <span class="metric-label">Chiffre d'affaires <?= htmlspecialchars((string) $revenuePeriodLabel) ?></span>
+                <strong class="metric-value"><?= number_format((float) $totalRevenue, 2, ',', ' ') ?> Ar</strong>
+                <a href="/reservations">Voir les réservations</a>
+            </article>
+
+            <article class="metric-card metric-warning">
+                <span class="metric-label">Commandes en attente</span>
+                <strong class="metric-value"><?= (int) $pendingReservations ?></strong>
+                <a href="/reservations">Traiter les réservations</a>
+            </article>
+
             <article class="metric-card metric-warning">
                 <span class="metric-label">Chambres en maintenance</span>
                 <strong class="metric-value"><?= (int) $maintenanceRooms ?></strong>
@@ -45,6 +63,13 @@
                     <input id="start" type="month" name="start" value="<?= htmlspecialchars((string) $startMonth) ?>">
                     <label for="end">Au</label>
                     <input id="end" type="month" name="end" value="<?= htmlspecialchars((string) $endMonth) ?>">
+                    <label for="revenue_period">CA</label>
+                    <select id="revenue_period" name="revenue_period">
+                        <option value="all" <?= $revenuePeriod === 'all' ? 'selected' : '' ?>>Tout</option>
+                        <option value="day" <?= $revenuePeriod === 'day' ? 'selected' : '' ?>>Jour</option>
+                        <option value="week" <?= $revenuePeriod === 'week' ? 'selected' : '' ?>>Semaine</option>
+                        <option value="month" <?= $revenuePeriod === 'month' ? 'selected' : '' ?>>Mois</option>
+                    </select>
                     <button type="submit">Afficher</button>
                 </form>
             </div>

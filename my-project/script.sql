@@ -175,3 +175,49 @@ SELECT 'Mathieu', 'Noah', 'admin@gmail.com', '$2y$10$.8cICO7AduY7LNbcYYxuF.H1DXt
 FROM roles
 WHERE
     role = 'admin';
+-- CA
+
+SELECT COALESCE(SUM(
+    CASE
+        WHEN (julianday(r.date_fin) - julianday(r.date_debut)) < 1 THEN 1
+        ELSE (julianday(r.date_fin) - julianday(r.date_debut))
+    END * ch.prix
+), 0) AS chiffre_affaires
+FROM reservations r
+ JOIN chambres ch ON ch.id = r.id_chambre
+ JOIN categories cat ON cat.id = ch.id_categorie
+ JOIN clients c ON c.id = r.id_client
+WHERE ch.deleted_at IS NULL
+  AND cat.deleted_at IS NULL
+  AND c.deleted_at IS NULL
+  AND (
+        :period = 'all'
+        OR (:period = 'day'   AND date(r.date_debut) = date('now', 'localtime'))
+        OR (:period = 'week'  AND date(r.date_debut) >= date('now', 'localtime', 'weekday 1', '-7 days')
+                              AND date(r.date_debut) <  date('now', 'localtime', 'weekday 1'))
+        OR (:period = 'month' AND strftime('%Y-%m', r.date_debut) = strftime('%Y-%m', 'now', 'localtime'))
+      );
+
+-- Commandes du jour
+SELECT COUNT(*) AS commandes_du_jour
+FROM reservations r
+ JOIN chambres ch ON ch.id = r.id_chambre
+ JOIN categories cat ON cat.id = ch.id_categorie
+ JOIN clients c ON c.id = r.id_client
+WHERE date(r.date_debut) = date('now', 'localtime')
+  AND ch.deleted_at IS NULL
+  AND cat.deleted_at IS NULL
+  AND c.deleted_at IS NULL;
+
+-- commandes en attentes
+SELECT COUNT(*) AS commandes_en_attente
+FROM reservations r
+ JOIN status_reservations sr ON sr.id_reservation = r.id AND sr.date_fin IS NULL
+ JOIN status_res sres ON sres.id = sr.id_status_res
+ JOIN chambres ch ON ch.id = r.id_chambre
+ JOIN categories cat ON cat.id = ch.id_categorie
+ JOIN clients c ON c.id = r.id_client
+WHERE sres.nom = 'en attente'
+  AND ch.deleted_at IS NULL
+  AND cat.deleted_at IS NULL
+  AND c.deleted_at IS NULL;
