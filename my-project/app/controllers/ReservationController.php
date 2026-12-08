@@ -63,6 +63,56 @@ class ReservationController
         Flight::redirect('/reservations?' . ($cancelled ? 'message=annulee' : 'error=annulation'));
     }
 
+    public function showGroup(string $groupId): void
+    {
+        $user = Authorization::currentUser();
+        if ($user === null) {
+            Flight::redirect('/login');
+            return;
+        }
+
+        $role = (string) ($user['role'] ?? '');
+        $isStaff = in_array($role, ['admin', 'receptioniste'], true);
+        $clientId = null;
+        if ($role === 'client') {
+            $client = $this->reservationModel->findClientByUserId((int) $user['id']);
+            if ($client === null) {
+                Flight::halt(403, 'Fiche client introuvable.');
+                return;
+            }
+            $clientId = (int) $client['id'];
+        } elseif (!$isStaff) {
+            Flight::halt(403, 'Accès interdit.');
+            return;
+        }
+
+        $group = $this->reservationModel->findReservationGroup($groupId, $clientId);
+        if ($group === null) {
+            Flight::notFound();
+            return;
+        }
+
+        Flight::render('reservations/groupe', [
+            'group' => $group,
+            'isStaff' => $isStaff,
+            'csrfToken' => $this->csrfToken(),
+        ]);
+    }
+
+    public function cancelGroup(string $groupId): void
+    {
+        if (!$this->requireStaff()) {
+            return;
+        }
+        if (!$this->validCsrfToken()) {
+            Flight::halt(403, 'Requête invalide. Veuillez réessayer.');
+            return;
+        }
+
+        $cancelled = $this->reservationModel->cancelReservationGroupByStaff($groupId);
+        Flight::redirect('/reservations/groupe/' . rawurlencode($groupId) . ($cancelled ? '?message=annulee' : '?error=annulation'));
+    }
+
     private function requireStaff(): bool
     {
         $user = Authorization::currentUser();
@@ -78,5 +128,20 @@ class ReservationController
         }
 
         return true;
+    }
+
+    private function csrfToken(): string
+    {
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+        return (string) $_SESSION['csrf_token'];
+    }
+
+    private function validCsrfToken(): bool
+    {
+        $data = Flight::request()->data->getData();
+        return !empty($_SESSION['csrf_token'])
+            && hash_equals((string) $_SESSION['csrf_token'], (string) ($data['csrf_token'] ?? ''));
     }
 }

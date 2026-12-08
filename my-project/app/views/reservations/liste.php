@@ -44,6 +44,9 @@
                                 <h2>Chambre n° <?= htmlspecialchars((string) $reservation['chambre_numero']) ?></h2>
                                 <p><?= htmlspecialchars((string) $reservation['client_prenom'] . ' ' . $reservation['client_nom']) ?> · <?= htmlspecialchars((string) $reservation['categorie_nom']) ?></p>
                                 <p>Réservation #<?= (int) $reservation['id'] ?></p>
+                                <?php if (!empty($reservation['groupe_id'])): ?>
+                                    <p><a href="/reservations/groupe/<?= rawurlencode((string) $reservation['groupe_id']) ?>">Voir le groupe complet</a></p>
+                                <?php endif; ?>
                             </div>
                             <dl class="booking-details">
                                 <div><dt>Arrivée</dt><dd><?= htmlspecialchars(substr((string) $reservation['date_debut'], 0, 10)) ?></dd></div>

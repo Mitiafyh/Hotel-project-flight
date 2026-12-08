@@ -43,6 +43,253 @@ class ReservationModel
         return $id;
     }
 
+    public function addReservationLine(int $clientId, int $roomId, string $dateStart, string $dateEnd): string
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $draftStmt = $this->pdo->prepare('
+                SELECT groupe_id FROM reservation_ligne
+                WHERE id_client = ? AND id_reservation IS NULL
+                ORDER BY id DESC LIMIT 1
+            ');
+            $draftStmt->execute([$clientId]);
+            $groupId = $draftStmt->fetchColumn();
+            if ($groupId === false) {
+                $groupId = bin2hex(random_bytes(16));
+            }
+
+            $roomStmt = $this->pdo->prepare('
+                SELECT ch.prix FROM chambres ch
+                JOIN categories cat ON cat.id = ch.id_categorie
+                WHERE ch.id = ? AND ch.statut = "actif" AND cat.statut = "actif"
+                LIMIT 1
+            ');
+            $roomStmt->execute([$roomId]);
+            $unitPrice = $roomStmt->fetchColumn();
+            if ($unitPrice === false) {
+                throw new \RuntimeException('Chambre introuvable ou inactive.');
+            }
+            if (!$this->isChambreDisponible($roomId, $dateStart, $dateEnd)) {
+                throw new \RuntimeException('La chambre n’est pas disponible à ces dates.');
+            }
+
+            $overlap = $this->pdo->prepare('
+                SELECT COUNT(*) FROM reservation_ligne
+                WHERE groupe_id = :group_id AND id_chambre = :room_id
+                  AND id_reservation IS NULL
+                  AND date_debut < :date_end AND date_fin > :date_start
+            ');
+            $overlap->execute([
+                ':group_id' => $groupId,
+                ':room_id' => $roomId,
+                ':date_start' => $dateStart,
+                ':date_end' => $dateEnd,
+            ]);
+            if ((int) $overlap->fetchColumn() > 0) {
+                throw new \RuntimeException('Cette chambre figure déjà dans le panier sur une période qui chevauche ces dates.');
+            }
+
+            $insert = $this->pdo->prepare('
+                INSERT INTO reservation_ligne (groupe_id, id_client, id_chambre, date_debut, date_fin, prix_unitaire)
+                VALUES (:group_id, :client_id, :room_id, :date_start, :date_end, :unit_price)
+            ');
+            $insert->execute([
+                ':group_id' => $groupId,
+                ':client_id' => $clientId,
+                ':room_id' => $roomId,
+                ':date_start' => $dateStart,
+                ':date_end' => $dateEnd,
+                ':unit_price' => $unitPrice,
+            ]);
+            $this->pdo->commit();
+            return (string) $groupId;
+        } catch (\Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    public function findDraftReservationGroup(int $clientId): ?array
+    {
+        $stmt = $this->pdo->prepare('
+            SELECT groupe_id FROM reservation_ligne
+            WHERE id_client = ? AND id_reservation IS NULL
+            ORDER BY id DESC LIMIT 1
+        ');
+        $stmt->execute([$clientId]);
+        $groupId = $stmt->fetchColumn();
+        return $groupId === false ? null : $this->findReservationGroup((string) $groupId, $clientId);
+    }
+
+    public function removeDraftReservationLine(int $clientId, string $groupId, int $lineId): bool
+    {
+        $stmt = $this->pdo->prepare('
+            DELETE FROM reservation_ligne
+            WHERE id = :line_id AND groupe_id = :group_id
+              AND id_client = :client_id AND id_reservation IS NULL
+        ');
+        $stmt->execute([
+            ':line_id' => $lineId,
+            ':group_id' => $groupId,
+            ':client_id' => $clientId,
+        ]);
+        return $stmt->rowCount() === 1;
+    }
+
+    public function confirmReservationGroup(int $clientId, string $groupId): bool
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $stmtLines = $this->pdo->prepare('
+                SELECT * FROM reservation_ligne
+                WHERE groupe_id = :group_id AND id_client = :client_id AND id_reservation IS NULL
+                ORDER BY id ASC
+            ');
+            $stmtLines->execute([':group_id' => $groupId, ':client_id' => $clientId]);
+            $lines = $stmtLines->fetchAll(PDO::FETCH_ASSOC);
+            if ($lines === []) {
+                $this->pdo->rollBack();
+                return false;
+            }
+
+            $pendingStatusId = $this->findStatusResIdByName('en attente');
+            $insertReservation = $this->pdo->prepare('
+                INSERT INTO reservations (id_client, id_chambre, date_debut, date_fin)
+                VALUES (:client_id, :room_id, :date_start, :date_end)
+            ');
+            $insertStatus = $this->pdo->prepare('
+                INSERT INTO status_reservations (id_reservation, id_status_res)
+                VALUES (:reservation_id, :status_id)
+            ');
+            $linkReservation = $this->pdo->prepare('UPDATE reservation_ligne SET id_reservation = ? WHERE id = ?');
+
+            foreach ($lines as $line) {
+                if (!$this->isChambreDisponible(
+                    (int) $line['id_chambre'],
+                    (string) $line['date_debut'],
+                    (string) $line['date_fin']
+                )) {
+                    throw new \RuntimeException('Une chambre n’est plus disponible aux dates demandées.');
+                }
+                $insertReservation->execute([
+                    ':client_id' => $clientId,
+                    ':room_id' => (int) $line['id_chambre'],
+                    ':date_start' => $line['date_debut'],
+                    ':date_end' => $line['date_fin'],
+                ]);
+                $reservationId = (int) $this->pdo->lastInsertId();
+                $insertStatus->execute([
+                    ':reservation_id' => $reservationId,
+                    ':status_id' => $pendingStatusId,
+                ]);
+                $linkReservation->execute([$reservationId, (int) $line['id']]);
+            }
+
+            $this->pdo->commit();
+            return true;
+        } catch (\Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    public function findReservationGroup(string $groupId, ?int $clientId = null): ?array
+    {
+        $sql = '
+            SELECT rl.*, ch.numero AS chambre_numero, cat.nom AS categorie_nom,
+                   c.id AS client_id, u.nom AS client_nom, u.prenom AS client_prenom, u.email AS client_email,
+                   r.id AS reservation_id, sres.nom AS statut
+            FROM reservation_ligne rl
+            JOIN chambres ch ON ch.id = rl.id_chambre
+            JOIN categories cat ON cat.id = ch.id_categorie
+            JOIN clients c ON c.id = rl.id_client
+            JOIN users u ON u.id = c.id_user
+            LEFT JOIN reservations r ON r.id = rl.id_reservation
+            LEFT JOIN status_reservations sr ON sr.id_reservation = r.id AND sr.date_fin IS NULL
+            LEFT JOIN status_res sres ON sres.id = sr.id_status_res
+            WHERE rl.groupe_id = :group_id
+        ';
+        $params = [':group_id' => $groupId];
+        if ($clientId !== null) {
+            $sql .= ' AND rl.id_client = :client_id';
+            $params[':client_id'] = $clientId;
+        }
+        $sql .= ' ORDER BY rl.id ASC';
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+        $lines = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        if ($lines === []) {
+            return null;
+        }
+
+        $total = 0.0;
+        foreach ($lines as &$line) {
+            $start = new DateTime(substr((string) $line['date_debut'], 0, 10));
+            $end = new DateTime(substr((string) $line['date_fin'], 0, 10));
+            $line['nuits'] = max(1, (int) $start->diff($end)->days);
+            $line['sous_total'] = $line['nuits'] * (float) $line['prix_unitaire'];
+            $total += $line['sous_total'];
+        }
+        unset($line);
+
+        return [
+            'groupe_id' => $groupId,
+            'client_id' => (int) $lines[0]['client_id'],
+            'client_nom' => (string) $lines[0]['client_nom'],
+            'client_prenom' => (string) $lines[0]['client_prenom'],
+            'client_email' => (string) $lines[0]['client_email'],
+            'lignes' => $lines,
+            'total' => $total,
+        ];
+    }
+
+    public function cancelReservationGroupByStaff(string $groupId): bool
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $stmt = $this->pdo->prepare('
+                SELECT r.id, r.id_chambre, r.date_debut, r.date_fin, sr.id AS status_row_id, sres.nom AS statut
+                FROM reservation_ligne rl
+                JOIN reservations r ON r.id = rl.id_reservation
+                JOIN status_reservations sr ON sr.id_reservation = r.id AND sr.date_fin IS NULL
+                JOIN status_res sres ON sres.id = sr.id_status_res
+                WHERE rl.groupe_id = ? AND sres.nom IN ("en attente", "confirmée")
+            ');
+            $stmt->execute([$groupId]);
+            $reservations = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            if ($reservations === []) {
+                $this->pdo->rollBack();
+                return false;
+            }
+
+            $cancelledStatusId = $this->findStatusResIdByName('annulée');
+            foreach ($reservations as $reservation) {
+                $this->closeReservationStatus((int) $reservation['status_row_id']);
+                $insert = $this->pdo->prepare('INSERT INTO status_reservations (id_reservation, id_status_res) VALUES (?, ?)');
+                $insert->execute([(int) $reservation['id'], $cancelledStatusId]);
+                if ($reservation['statut'] === 'confirmée') {
+                    $this->releaseRoomStatus(
+                        (int) $reservation['id_chambre'],
+                        (string) $reservation['date_debut'],
+                        (string) $reservation['date_fin']
+                    );
+                }
+            }
+
+            $this->pdo->commit();
+            return true;
+        } catch (\Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
+
     public function isChambreDisponible(int $idChambre, string $dateDebut, string $dateFin, ?int $reservationId = null): bool
     {
         $sqlStatus = "
@@ -185,12 +432,14 @@ class ReservationModel
                 r.date_debut,
                 r.date_fin,
                 ch.numero AS chambre_numero,
-                ch.prix AS chambre_prix,
+                COALESCE(rl.prix_unitaire, ch.prix) AS chambre_prix,
+                rl.groupe_id,
                 cat.nom AS categorie_nom,
                 sres.nom AS statut
             FROM reservations r
             INNER JOIN chambres ch ON ch.id = r.id_chambre
             INNER JOIN categories cat ON cat.id = ch.id_categorie
+            LEFT JOIN reservation_ligne rl ON rl.id_reservation = r.id
                         INNER JOIN status_reservations sr ON sr.id_reservation = r.id AND sr.date_fin IS NULL
                         INNER JOIN status_res sres ON sres.id = sr.id_status_res
                         WHERE r.id_client = ?
@@ -223,7 +472,8 @@ class ReservationModel
                 r.date_debut,
                 r.date_fin,
                 ch.numero AS chambre_numero,
-                ch.prix AS chambre_prix,
+                COALESCE(rl.prix_unitaire, ch.prix) AS chambre_prix,
+                rl.groupe_id,
                 cat.nom AS categorie_nom,
                 c.id AS client_id,
                 u.nom AS client_nom,
@@ -232,6 +482,7 @@ class ReservationModel
             FROM reservations r
             INNER JOIN chambres ch ON ch.id = r.id_chambre
             INNER JOIN categories cat ON cat.id = ch.id_categorie
+            LEFT JOIN reservation_ligne rl ON rl.id_reservation = r.id
             INNER JOIN clients c ON c.id = r.id_client
             INNER JOIN users u ON u.id = c.id_user
                         INNER JOIN status_reservations sr ON sr.id_reservation = r.id AND sr.date_fin IS NULL
@@ -273,6 +524,7 @@ class ReservationModel
             JOIN categories cat ON cat.id = ch.id_categorie
             JOIN clients c ON c.id = r.id_client
             JOIN users u ON u.id = c.id_user
+            LEFT JOIN reservation_ligne rl ON rl.id_reservation = r.id
             JOIN status_reservations sr ON sr.id_reservation = r.id AND sr.date_fin IS NULL
             JOIN status_res sres ON sres.id = sr.id_status_res
         ';
@@ -305,8 +557,8 @@ class ReservationModel
         $pages = max(1, (int) ceil($total / $limit));
         $page = min($page, $pages);
         $stmt = $this->pdo->prepare(
-            'SELECT r.id, r.id_chambre, r.date_debut, r.date_fin,
-                    ch.numero AS chambre_numero, ch.prix AS chambre_prix,
+                'SELECT r.id, r.id_chambre, r.date_debut, r.date_fin, rl.groupe_id,
+                    ch.numero AS chambre_numero, COALESCE(rl.prix_unitaire, ch.prix) AS chambre_prix,
                     cat.nom AS categorie_nom, c.id AS client_id,
                     u.nom AS client_nom, u.prenom AS client_prenom, sres.nom AS statut'
             . $from . $where
@@ -338,42 +590,54 @@ class ReservationModel
 
     public function create(array $data): int
     {
+        return $this->createMany([$data])[0];
+    }
+
+    public function createMany(array $reservations): array
+    {
+        if ($reservations === []) {
+            return [];
+        }
+
         $this->pdo->beginTransaction();
 
         try {
-            if (!$this->isChambreDisponible(
-                (int) $data['id_chambre'],
-                (string) $data['date_debut'],
-                (string) $data['date_fin']
-            )) {
-                throw new \RuntimeException('Cette chambre est indisponible sur ces dates.');
-            }
-
             $stmt = $this->pdo->prepare('
                 INSERT INTO reservations (id_client, id_chambre, date_debut, date_fin)
                 VALUES (:id_client, :id_chambre, :date_debut, :date_fin)
             ');
-            $stmt->execute([
-                ':id_client'  => (int) $data['id_client'],
-                ':id_chambre' => (int) $data['id_chambre'],
-                ':date_debut' => $data['date_debut'],
-                ':date_fin'   => $data['date_fin'],
-            ]);
-
-            $reservationId = (int) $this->pdo->lastInsertId();
             $idStatusAttente = $this->findStatusResIdByName('en attente');
-
             $stmtStatus = $this->pdo->prepare('
                 INSERT INTO status_reservations (id_reservation, id_status_res)
                 VALUES (:id_reservation, :id_status_res)
             ');
-            $stmtStatus->execute([
-                ':id_reservation' => $reservationId,
-                ':id_status_res'  => $idStatusAttente,
-            ]);
+
+            $reservationIds = [];
+            foreach ($reservations as $data) {
+                if (!$this->isChambreDisponible(
+                    (int) $data['id_chambre'],
+                    (string) $data['date_debut'],
+                    (string) $data['date_fin']
+                )) {
+                    throw new \RuntimeException('Une chambre est indisponible sur ces dates.');
+                }
+
+                $stmt->execute([
+                    ':id_client' => (int) $data['id_client'],
+                    ':id_chambre' => (int) $data['id_chambre'],
+                    ':date_debut' => $data['date_debut'],
+                    ':date_fin' => $data['date_fin'],
+                ]);
+                $reservationId = (int) $this->pdo->lastInsertId();
+                $stmtStatus->execute([
+                    ':id_reservation' => $reservationId,
+                    ':id_status_res' => $idStatusAttente,
+                ]);
+                $reservationIds[] = $reservationId;
+            }
 
             $this->pdo->commit();
-            return $reservationId;
+            return $reservationIds;
         } catch (\Throwable $e) {
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();

@@ -15,6 +15,7 @@
             <h1>Réserver la chambre n° <?= htmlspecialchars((string) $chambre['numero']) ?></h1>
 
             <p><a href="/">Retour aux chambres</a></p>
+            <p><a href="/panier-reservation">Voir le panier de réservation</a></p>
 
             <p>
                 <strong>Capacité :</strong> <?= (int) $chambre['capacite'] ?> pers. |
@@ -26,7 +27,8 @@
                 <p style="color: red;"><?= htmlspecialchars((string) $error) ?></p>
             <?php endif; ?>
 
-            <form action="/reservations" method="POST">
+            <form action="/panier-reservation/ajouter" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($csrfToken ?? '')) ?>">
                 <input type="hidden" name="id_chambre" value="<?= (int) $chambre['id'] ?>">
 
                 <label for="date_debut">Date d'arrivée :</label>
@@ -37,7 +39,7 @@
                 <input type="date" name="date_fin" id="date_fin" min="<?= date('Y-m-d', strtotime('+1 day')) ?>"
                        value="<?= htmlspecialchars((string) ($old['date_fin'] ?? '')) ?>" required><br>
 
-                <button type="submit">Envoyer la demande de réservation</button>
+                <button type="submit">Ajouter à la commande</button>
             </form>
         </main>
     </div>

@@ -1,6 +1,12 @@
 -- Active: 1796480965963@@127.0.0.1@3306
 PRAGMA foreign_keys = ON;
 
+DROP TABLE IF EXISTS order_lines;
+
+DROP TABLE IF EXISTS orders;
+
+DROP TABLE IF EXISTS reservation_ligne;
+
 DROP TABLE IF EXISTS status_reservations;
 
 DROP TABLE IF EXISTS reservations;
@@ -116,6 +122,24 @@ CREATE TABLE reservations (
     FOREIGN KEY (id_chambre) REFERENCES chambres (id) ON DELETE RESTRICT
 );
 
+CREATE TABLE reservation_ligne (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    groupe_id VARCHAR(64) NOT NULL,
+    id_client INTEGER NOT NULL,
+    id_chambre INTEGER NOT NULL,
+    date_debut TIMESTAMP NOT NULL,
+    date_fin TIMESTAMP NOT NULL,
+    prix_unitaire NUMERIC(10, 2) NOT NULL CHECK (prix_unitaire > 0),
+    id_reservation INTEGER UNIQUE,
+    CHECK (date_fin > date_debut),
+    FOREIGN KEY (id_client) REFERENCES clients (id) ON DELETE RESTRICT,
+    FOREIGN KEY (id_chambre) REFERENCES chambres (id) ON DELETE RESTRICT,
+    FOREIGN KEY (id_reservation) REFERENCES reservations (id) ON DELETE RESTRICT
+);
+
+CREATE INDEX idx_reservation_ligne_groupe ON reservation_ligne (groupe_id);
+CREATE INDEX idx_reservation_ligne_client_draft ON reservation_ligne (id_client, id_reservation);
+
 CREATE TABLE status_res (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nom VARCHAR(50) NOT NULL UNIQUE
@@ -134,6 +158,7 @@ CREATE TABLE status_reservations (
     FOREIGN KEY (id_reservation) REFERENCES reservations (id) ON DELETE RESTRICT,
     FOREIGN KEY (id_status_res) REFERENCES status_res (id) ON DELETE RESTRICT
 );
+
 
 INSERT INTO
     roles (role)
