@@ -17,11 +17,14 @@
 
             <?php if (($_GET['message'] ?? '') === 'annulee'): ?>
                 <p>La réservation a été annulée.</p>
+            <?php elseif (($_GET['message'] ?? '') === 'confirmee'): ?>
+                <p>Votre réservation a été confirmée; ses chambres sont maintenant enregistrées et en attente de validation par l’établissement.</p>
             <?php elseif (($_GET['error'] ?? '') === 'annulation'): ?>
                 <p role="alert">Cette réservation ne peut plus être annulée.</p>
             <?php endif; ?>
 
             <p><a href="/">+ Réserver une chambre</a></p>
+            <p><a href="/panier-reservation">Voir le panier de réservation</a></p>
 
             <?php if (empty($reservations)): ?>
                 <p>Aucune réservation enregistrée.</p>
@@ -32,6 +35,9 @@
                             <div class="booking-main">
                                 <h2>Chambre n° <?= htmlspecialchars((string) $r['chambre_numero']) ?></h2>
                                 <p><?= htmlspecialchars((string) $r['categorie_nom']) ?> · Réservation #<?= (int) $r['id'] ?></p>
+                                <?php if (!empty($r['groupe_id'])): ?>
+                                    <p><a href="/reservations/groupe/<?= rawurlencode((string) $r['groupe_id']) ?>">Voir toutes les chambres de cette réservation</a></p>
+                                <?php endif; ?>
                             </div>
                             <dl class="booking-details">
                             <div><dt>Arrivée</dt><dd><?= htmlspecialchars(substr((string) $r['date_debut'], 0, 10)) ?></dd></div>

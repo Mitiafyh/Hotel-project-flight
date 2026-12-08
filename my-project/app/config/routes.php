@@ -73,8 +73,13 @@ $router->group('', function (Router $router) use ($app) {
 
 	$router->get('/', [ChambreController::class, 'index']);
 	$router->get('/reserver/@id:[0-9]+', [ClientEspaceController::class, 'createReservation']);
+	$router->get('/panier-reservation', [ClientEspaceController::class, 'showReservationCart']);
+	$router->post('/panier-reservation/ajouter', [ClientEspaceController::class, 'addReservationToCart']);
+	$router->post('/panier-reservation/@groupId:[a-zA-Z0-9-]+/lignes/@lineId:[0-9]+/supprimer', [ClientEspaceController::class, 'removeReservationFromCart']);
+	$router->post('/panier-reservation/@groupId:[a-zA-Z0-9-]+/confirmer', [ClientEspaceController::class, 'confirmReservationCart']);
+	$router->get('/reservations/groupe/@groupId:[a-zA-Z0-9-]+', [ReservationController::class, 'showGroup']);
+	$router->post('/reservations/groupe/@groupId:[a-zA-Z0-9-]+/annuler', [ReservationController::class, 'cancelGroup']);
 	$router->get('/reservations', [ReservationController::class, 'index']);
-	$router->post('/reservations', [ClientEspaceController::class, 'storeReservation']);
 	$router->post('/reservations/@id:[0-9]+/confirmer', [ReservationController::class, 'confirmer']);
 	$router->post('/reservations/@id:[0-9]+/annuler', [ReservationController::class, 'annuler']);
 	$router->get('/mes-reservations', [ClientEspaceController::class, 'mesReservations']);

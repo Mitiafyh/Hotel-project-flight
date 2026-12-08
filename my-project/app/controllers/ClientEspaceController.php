@@ -51,11 +51,11 @@ class ClientEspaceController
         Flight::render('client_espace/reserver', [
             'client'  => $client,
             'chambre' => $chambre,
+            'csrfToken' => $this->csrfToken(),
         ]);
     }
 
-    // Traitement de la réservation (POST /reservations)
-    public function storeReservation(): void
+    public function addReservationToCart(): void
     {
         $client = $this->requireClient();
         if ($client === null) {
@@ -63,6 +63,11 @@ class ClientEspaceController
         }
 
         $data = Flight::request()->data->getData();
+        if (!$this->isValidCsrfToken((string) ($data['csrf_token'] ?? ''))) {
+            Flight::halt(403, 'Requête invalide. Veuillez réessayer.');
+            return;
+        }
+
         $idChambre = (int) ($data['id_chambre'] ?? 0);
         $dateDebut = trim((string) ($data['date_debut'] ?? ''));
         $dateFin   = trim((string) ($data['date_fin'] ?? ''));
@@ -77,12 +82,13 @@ class ClientEspaceController
         $d1 = DateTime::createFromFormat('Y-m-d', $dateDebut);
         $d2 = DateTime::createFromFormat('Y-m-d', $dateFin);
 
-        if (!$d1 || !$d2 || $dateDebut < $today || $dateFin <= $dateDebut) {
+        if (!$d1 || !$d2 || $d1->format('Y-m-d') !== $dateDebut || $d2->format('Y-m-d') !== $dateFin || $dateDebut < $today || $dateFin <= $dateDebut) {
             Flight::render('client_espace/reserver', [
                 'client'  => $client,
                 'chambre' => $chambre,
                 'old'     => $data,
                 'error'   => 'Dates invalides (arrivée à partir d’aujourd’hui, départ strictement après l’arrivée).',
+                'csrfToken' => $this->csrfToken(),
             ]);
             return;
         }
@@ -100,26 +106,77 @@ class ClientEspaceController
                 'error'   => $nextAvailable === null
                     ? 'La chambre n’est pas disponible à ces dates et aucune prochaine disponibilité n’est connue.'
                     : 'La chambre n’est pas disponible à ces dates. Prochaine disponibilité pour un séjour de même durée à partir du ' . (new DateTime($nextAvailable))->format('d/m/Y') . '.',
+                'csrfToken' => $this->csrfToken(),
             ]);
             return;
         }
 
         try {
-            $this->reservationModel->create([
-                'id_client'  => (int) $client['id'],
-                'id_chambre' => $idChambre,
-                'date_debut' => $tsDebut,
-                'date_fin'   => $tsFin,
-            ]);
-
-            Flight::redirect('/mes-reservations?message=confirmee');
+            $this->reservationModel->addReservationLine((int) $client['id'], $idChambre, $tsDebut, $tsFin);
+            Flight::redirect('/panier-reservation?message=ajoutee');
         } catch (\Throwable $e) {
             Flight::render('client_espace/reserver', [
-                'client'  => $client,
+                'client' => $client,
                 'chambre' => $chambre,
-                'old'     => $data,
-                'error'   => 'Erreur lors de l’enregistrement de la réservation.',
+                'old' => $data,
+                'error' => $e->getMessage(),
+                'csrfToken' => $this->csrfToken(),
             ]);
+        }
+    }
+
+    public function showReservationCart(): void
+    {
+        $client = $this->requireClient();
+        if ($client === null) {
+            return;
+        }
+
+        Flight::render('client_espace/panier_reservation', [
+            'client' => $client,
+            'group' => $this->reservationModel->findDraftReservationGroup((int) $client['id']),
+            'csrfToken' => $this->csrfToken(),
+        ]);
+    }
+
+    public function removeReservationFromCart(string $groupId, int $lineId): void
+    {
+        $client = $this->requireClient();
+        if ($client === null) {
+            return;
+        }
+
+        $data = Flight::request()->data->getData();
+        if (!$this->isValidCsrfToken((string) ($data['csrf_token'] ?? ''))) {
+            Flight::halt(403, 'Requête invalide. Veuillez réessayer.');
+            return;
+        }
+
+        $removed = $this->reservationModel->removeDraftReservationLine((int) $client['id'], $groupId, $lineId);
+        Flight::redirect('/panier-reservation' . ($removed ? '' : '?error=modification'));
+    }
+
+    public function confirmReservationCart(string $groupId): void
+    {
+        $client = $this->requireClient();
+        if ($client === null) {
+            return;
+        }
+
+        $data = Flight::request()->data->getData();
+        if (!$this->isValidCsrfToken((string) ($data['csrf_token'] ?? ''))) {
+            Flight::halt(403, 'Requête invalide. Veuillez réessayer.');
+            return;
+        }
+
+        try {
+            if ($this->reservationModel->confirmReservationGroup((int) $client['id'], $groupId)) {
+                Flight::redirect('/mes-reservations?message=confirmee');
+                return;
+            }
+            Flight::redirect('/panier-reservation?error=vide');
+        } catch (\Throwable $e) {
+            Flight::redirect('/panier-reservation?error=indisponible');
         }
     }
 
@@ -174,5 +231,18 @@ class ClientEspaceController
         }
 
         return $client;
+    }
+
+    private function csrfToken(): string
+    {
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+        return (string) $_SESSION['csrf_token'];
+    }
+
+    private function isValidCsrfToken(string $token): bool
+    {
+        return !empty($_SESSION['csrf_token']) && hash_equals((string) $_SESSION['csrf_token'], $token);
     }
 }

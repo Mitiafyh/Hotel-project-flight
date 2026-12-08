@@ -11,7 +11,7 @@ $role = (string) ($user['role'] ?? '');
     <?php if ($user !== null): ?>
     <p>
         <strong><?= htmlspecialchars((string) ($user['prenom'] ?? '')) ?> <?= htmlspecialchars((string) ($user['nom'] ?? '')) ?></strong><br>
-        <small>Rôle : <?= htmlspecialchars($role) ?></small>
+
     </p>
     <?php endif; ?>
 
