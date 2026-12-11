@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="PhpIncludePathManager">
+    <include_path>
+      <path value="$PROJECT_DIR$/my-project/vendor/tracy/tracy" />
+      <path value="$PROJECT_DIR$/my-project/vendor/composer" />
+      <path value="$PROJECT_DIR$/my-project/vendor/nette/php-generator" />
+      <path value="$PROJECT_DIR$/my-project/vendor/nette/utils" />
+      <path value="$PROJECT_DIR$/my-project/vendor/adhocore/cli" />
+      <path value="$PROJECT_DIR$/my-project/vendor/flightphp/core" />
+      <path value="$PROJECT_DIR$/my-project/vendor/flightphp/runway" />
+      <path value="$PROJECT_DIR$/my-project/vendor/flightphp/tracy-extensions" />
+    </include_path>
+  </component>
+</project>
