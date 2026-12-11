@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\models\AuditLogModel;
 use app\models\DashboardModel;
 use app\utils\Authorization;
 use DateTime;
@@ -11,10 +12,12 @@ use Flight;
 class AdminDashboardController
 {
     private DashboardModel $modele;
+    private AuditLogModel $auditLogModel;
 
     public function __construct()
     {
         $this->modele = new DashboardModel();
+        $this->auditLogModel = new AuditLogModel();
     }
 
     public function index(): void
@@ -126,5 +129,41 @@ class AdminDashboardController
         }
 
         return 'total';
+    }
+    public function auditLogs(): void
+    {
+        $user = Authorization::currentUser();
+        if ($user === null) {
+            Flight::redirect('/login');
+            return;
+        }
+
+        if ((string) ($user['role'] ?? '') !== 'admin') {
+            Flight::halt(403, 'Accès réservé à l’administrateur.');
+            return;
+        }
+
+        $query = Flight::request()->query;
+        $action = trim((string) ($query->action ?? ''));
+        $auditUser = trim((string) ($query->user ?? ''));
+        $date = trim((string) ($query->date ?? ''));
+        $perPage = 20;
+
+        $page = max(1, (int) ($query->page ?? 1));
+        $result = $this->auditLogModel->searchPage($action, $auditUser, $date, $perPage, $page);
+
+        if ($result['page'] > $result['pages']) {
+            $result = $this->auditLogModel->searchPage($action, $auditUser, $date, $perPage, $result['pages']);
+        }
+
+        Flight::render('admin/journal', [
+            'auditLogs' => $result['logs'],
+            'paginationTotal' => $result['total'],
+            'paginationPage' => $result['page'],
+            'paginationPages' => $result['pages'],
+            'filterAction' => $action,
+            'filterUser' => $auditUser,
+            'filterDate' => $date,
+        ]);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\models\AuditLogModel;
 use app\models\UserModel;
 use app\utils\PasswordPolicy;
 use Flight;
@@ -10,11 +11,13 @@ use PDOException;
 class AuthController
 {
     private UserModel $userModel;
+    private AuditLogModel $auditLogModel;
 
     public function __construct()
     {
         $this->startSecureSession();
         $this->userModel = new UserModel();
+        $this->auditLogModel = new AuditLogModel();
     }
 
     public function showLogin(): void
@@ -66,6 +69,8 @@ class AuthController
 
         if ($user === null) {
             $this->userModel->recordFailedLogin($email, $ip);
+            $this->auditLogModel->addAudit('connexion echoue', 'users', 'N/A', 'N/A', " email: $email from IP: $ip", "Connection failed");
+            
             Flight::render('auth/login', [
                 'error' => 'Email ou mot de passe incorrect.',
                 'email' => $email,
@@ -80,9 +85,11 @@ class AuthController
         $_SESSION['user'] = $user;
 
         if ($redirect !== null && $this->userModel->hasRole($user, 'client')) {
+            $this->auditLogModel->addAudit('connexion reussie', 'users', (string) $user['id'], (string) $user['id'], " email: $email from IP: $ip", "Connection successful");
             Flight::redirect($redirect);
             return;
         }
+        $this->auditLogModel->addAudit('connexion reussie', 'users', (string) $user['id'], (string) $user['id'], " email: $email from IP: $ip", "Connection successful");
         $this->redirectByRole($user);
     }
 
@@ -280,9 +287,9 @@ class AuthController
         $baseUrl = rtrim((string) Flight::get('app.url'), '/');
         if ($baseUrl === '') return;
         $link = $baseUrl . '/reset-password/' . rawurlencode($token);
-        $message = "Vous avez demandé la réinitialisation de votre mot de passe.\n\nUtilisez ce lien dans les 30 minutes : {$link}\n\nSi vous n’êtes pas à l’origine de cette demande, ignorez cet e-mail.";
+        // $message = "Vous avez demandé la réinitialisation de votre mot de passe.\n\nUtilisez ce lien dans les 30 minutes : {$link}\n\nSi vous n’êtes pas à l’origine de cette demande, ignorez cet e-mail.";
         error_log('Password reset link: ' . $link);
-        @mail($email, 'Réinitialisation de votre mot de passe', $message, "Content-Type: text/plain; charset=UTF-8\r\n");
+        // @mail($email, 'Réinitialisation de votre mot de passe', $message, "Content-Type: text/plain; charset=UTF-8\r\n");
     }
 
     private function redirectByRole(array $user): void

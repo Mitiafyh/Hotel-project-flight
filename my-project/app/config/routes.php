@@ -84,5 +84,7 @@ $router->group('', function (Router $router) use ($app) {
 	$router->post('/profil/password', [ProfileController::class, 'updatePassword']);
 
 	$router->get('/admin/dashboard', [AdminDashboardController::class, 'index']);
+	$router->get('/admin/journal', [AdminDashboardController::class, 'auditLogs']);
+	$router->get('/admin/audit-logs', [AdminDashboardController::class, 'auditLogs']);
 
 }, [SecurityHeadersMiddleware::class]);

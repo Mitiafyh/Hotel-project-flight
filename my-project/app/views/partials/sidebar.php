@@ -26,6 +26,7 @@ $role = (string) ($user['role'] ?? '');
                 <li><a href="/users">Gestion des utilisateurs</a></li>
                 <li><a href="/chambres">Gestion des chambres</a></li>
                 <li><a href="/reservations">Toutes les réservations</a></li>
+                <li><a href="/admin/journal">Journal d’audit</a></li>
             <?php elseif ($role === 'receptioniste'): ?>
                 <li><a href="/chambres">Liste des chambres</a></li>
                 <li><a href="/reservations">Réservations</a></li>

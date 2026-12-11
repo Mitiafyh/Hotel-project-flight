@@ -251,3 +251,17 @@ WHERE sres.nom = 'en attente'
 --   INSERT INTO users (nom, prenom, email, password, id_role) 
 --   SELECT nom, prenom, email, password, id_role
 --   FROM userss;
+
+
+
+CREATE TABLE auditlog (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INT NOT NULL,
+    action varchar(255) NOT NULL,
+    table_name TEXT,
+    id_table INT,
+    old_value varchar(255),
+    new_value varchar(255), 
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE RESTRICT
+);
