@@ -91,6 +91,8 @@ $router->group('', function (Router $router) use ($app) {
 	$router->get('/verify-email-change/@token', [ProfileController::class, 'confirmEmailChange']);
 
 	$router->get('/admin/dashboard', [AdminDashboardController::class, 'index']);
+	$router->get('/admin/journal', [AdminDashboardController::class, 'auditLogs']);
+	$router->get('/admin/audit-logs', [AdminDashboardController::class, 'auditLogs']);
 
 	$router->get('/verify-email', [AuthController::class, 'verifyEmail']);
 	$router->post('/resend-verification', [AuthController::class, 'resendVerification']);

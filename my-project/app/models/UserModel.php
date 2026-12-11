@@ -11,6 +11,9 @@ class UserModel
     private const LOGIN_WINDOW_SECONDS = 900;
     private const MAX_LOGIN_ATTEMPTS = 5;
     private const DUMMY_PASSWORD_HASH = '$2y$10$.8cICO7AduY7LNbcYYxuF.H1DXt/QpNLngNCkzGsdp72xBtPL/1xu';
+    private const RESET_WINDOW_SECONDS = 900;
+    private const RESET_TOKEN_TTL_SECONDS = 1800;
+    private const MAX_RESET_REQUESTS = 3;
 
     public function __construct(?PDO $pdo = null)
     {
@@ -174,7 +177,7 @@ class UserModel
         $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $this->pdo->prepare(
             'INSERT INTO password_reset_tokens (user_id, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?)'
-        )->execute([$userId, hash('sha256', $token), time() + 3600, time()]);
+        )->execute([$userId, hash('sha256', $token), time() + self::RESET_TOKEN_TTL_SECONDS, time()]);
 
         return $token;
     }
@@ -194,7 +197,8 @@ class UserModel
         $this->pdo->beginTransaction();
         try {
             $this->pdo->prepare('UPDATE users SET password = ? WHERE id = ?')->execute([
-                password_hash($password, PASSWORD_DEFAULT), (int) $reset['user_id'],
+                password_hash($password, PASSWORD_DEFAULT),
+                (int) $reset['user_id'],
             ]);
             $this->pdo->prepare('UPDATE password_reset_tokens SET used_at = ? WHERE id = ?')->execute([time(), (int) $reset['id']]);
             $this->pdo->prepare('DELETE FROM password_reset_tokens WHERE user_id = ? AND id != ?')->execute([(int) $reset['user_id'], (int) $reset['id']]);
@@ -288,7 +292,7 @@ class UserModel
                     ':prenom'   => trim((string) $data['prenom']),
                     ':email'    => trim(strtolower((string) $data['email'])),
                     ':password' => password_hash((string) $data['password'], PASSWORD_DEFAULT),
-        
+
                 ];
             } else {
                 $sql = '
@@ -415,6 +419,73 @@ class UserModel
 
         return $stmt->rowCount() > 0;
     }
+
+    public function isPasswordResetRateLimited(string $email, string $ip): bool
+    {
+        foreach ($this->passwordResetAttemptKeys($email, $ip) as $key) {
+            if ($this->isAttemptRateLimited($key, self::MAX_RESET_REQUESTS)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public function recordPasswordResetRequest(string $email, string $ip): void
+    {
+        foreach ($this->passwordResetAttemptKeys($email, $ip) as $key) {
+            $this->recordAttempt($key, self::RESET_WINDOW_SECONDS);
+        }
+    }
+
+    public function clearPasswordResetRequests(string $email, string $ip): void
+    {
+        foreach ($this->passwordResetAttemptKeys($email, $ip) as $key) {
+            $this->pdo->prepare('DELETE FROM login_attempts WHERE identifier_hash = ?')->execute([$key]);
+        }
+    }
+
+    private function passwordResetAttemptKeys(string $email, string $ip): array
+    {
+        return [
+            hash('sha256', 'reset-email|' . strtolower(trim($email))),
+            hash('sha256', 'reset-ip|' . $ip),
+        ];
+    }
+
+    private function isAttemptRateLimited(string $key, int $maximumAttempts): bool
+    {
+        $stmt = $this->pdo->prepare('SELECT attempt_count, first_attempt_at FROM login_attempts WHERE identifier_hash = ?');
+        $stmt->execute([$key]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($row === false) {
+            return false;
+        }
+        if (time() - (int) $row['first_attempt_at'] >= self::RESET_WINDOW_SECONDS) {
+            $this->pdo->prepare('DELETE FROM login_attempts WHERE identifier_hash = ?')->execute([$key]);
+            return false;
+        }
+
+        return (int) $row['attempt_count'] >= $maximumAttempts;
+    }
+
+    private function recordAttempt(string $key, int $windowSeconds): void
+    {
+        $now = time();
+        $stmt = $this->pdo->prepare('SELECT attempt_count, first_attempt_at FROM login_attempts WHERE identifier_hash = ?');
+        $stmt->execute([$key]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($row === false || $now - (int) $row['first_attempt_at'] >= $windowSeconds) {
+            $this->pdo->prepare('DELETE FROM login_attempts WHERE identifier_hash = ?')->execute([$key]);
+            $this->pdo->prepare('INSERT INTO login_attempts (identifier_hash, attempt_count, first_attempt_at) VALUES (?, 1, ?)')->execute([$key, $now]);
+            return;
+        }
+
+        $this->pdo->prepare('UPDATE login_attempts SET attempt_count = attempt_count + 1 WHERE identifier_hash = ?')->execute([$key]);
+    }
+
+
     public function isEmailVerified(?array $user): bool
     {
         return is_array($user)
@@ -455,11 +526,9 @@ class UserModel
         );
         $stmt->execute([$hash, time()]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if ($row === false) {
+        if (!$row) {
             return false;
         }
-
         $this->pdo->beginTransaction();
         try {
             $this->markEmailAsVerified((int) $row['user_id']);

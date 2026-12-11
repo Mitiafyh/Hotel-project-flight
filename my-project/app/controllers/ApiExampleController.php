@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\models\UserModel;
+use app\models\AuditLogModel;
 use app\utils\Authorization;
 use app\utils\PasswordPolicy;
 use flight\Engine;
@@ -13,10 +14,12 @@ class ApiExampleController {
 
 	protected Engine $app;
 	private UserModel $userModel;
+	private AuditLogModel $auditLogModel;
 
 	public function __construct($app) {
 		$this->app = $app;
 		$this->userModel = new UserModel();
+		$this->auditLogModel = new AuditLogModel();
 	}
 
 	public function getUsers() {
@@ -89,7 +92,7 @@ class ApiExampleController {
 		}
 
 		try {
-			$this->userModel->update($userId, [
+			$updated = $this->userModel->update($userId, [
 				'nom' => $nom,
 				'prenom' => $prenom,
 				'email' => $email,
@@ -98,6 +101,21 @@ class ApiExampleController {
 				'role' => $roleName,
 				'telephone' => $telephone,
 			]);
+
+			if ($updated) {
+				$oldRole = (string) ($existing['role'] ?? '');
+				if ($oldRole !== $roleName) {
+					$actorId = (string) ($_SESSION['user']['id'] ?? 0);
+					$this->auditLogModel->addAudit(
+						'changement de role',
+						'users',
+						(string) $userId,
+						$actorId,
+						'Rôle: ' . $oldRole,
+						'Rôle: ' . $roleName
+					);
+				}
+			}
 		} catch (PDOException $exception) {
 			$this->app->json([ 'error' => 'Impossible de mettre à jour cet utilisateur.' ], 409);
 			return;
