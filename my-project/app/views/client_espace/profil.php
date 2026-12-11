@@ -35,6 +35,11 @@
             <button type="submit">Envoyer le lien de confirmation</button>
             <p>Votre adresse actuelle reste active jusqu’à la confirmation du lien envoyé à la nouvelle adresse.</p>
         </form>
+        <?php if (!empty($debugVerificationLink)): ?>
+            <p role="status">Lien de confirmation local :
+                <a href="<?= htmlspecialchars((string) $debugVerificationLink, ENT_QUOTES, 'UTF-8') ?>">Ouvrir le lien</a>
+            </p>
+        <?php endif; ?>
 
         <form action="/profil/password" method="POST">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($csrfToken ?? '')) ?>">

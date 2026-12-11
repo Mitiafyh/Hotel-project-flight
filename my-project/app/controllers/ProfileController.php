@@ -85,6 +85,7 @@ class ProfileController
             return;
         }
 
+        $link = null;
         try {
             if ($this->userModel->findByEmail($email) !== null) {
                 Flight::render('client_espace/profil', [
@@ -103,6 +104,16 @@ class ProfileController
             if (!@mail($email, 'Confirmation de votre nouvelle adresse e-mail', $message, "Content-Type: text/plain; charset=UTF-8\r\n")) {
                 throw new \RuntimeException('Envoi du message impossible.');
             }
+            $host = parse_url($baseUrl, PHP_URL_HOST);
+            if (in_array($host, ['localhost', '127.0.0.1', '::1'], true)) {
+                Flight::render('client_espace/profil', [
+                    'user' => $user,
+                    'csrfToken' => $this->csrfToken(),
+                    'success' => 'Un lien de confirmation a été généré pour cette adresse.',
+                    'debugVerificationLink' => $link,
+                ]);
+                return;
+            }
             Flight::redirect('/profil?message=verification_email_envoyee');
         } catch (PDOException $e) {
             Flight::render('client_espace/profil', [
@@ -111,10 +122,12 @@ class ProfileController
                 'error' => 'Cette adresse e-mail est déjà utilisée ou la demande n’a pas pu être enregistrée.',
             ]);
         } catch (\RuntimeException $e) {
+            $host = parse_url((string) Flight::get('app.url'), PHP_URL_HOST);
             Flight::render('client_espace/profil', [
                 'user' => $user,
                 'csrfToken' => $this->csrfToken(),
                 'error' => 'La demande a été enregistrée, mais le courriel n’a pas pu être envoyé.',
+                'debugVerificationLink' => in_array($host, ['localhost', '127.0.0.1', '::1'], true) ? $link : null,
             ]);
         }
     }

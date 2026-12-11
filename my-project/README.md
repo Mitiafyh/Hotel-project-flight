@@ -18,3 +18,5 @@ mdp:miantra
 ### Client
 email: mitia@gmail.com
 mdp: mitia
+
+## méthode d'envoi des e-mails
