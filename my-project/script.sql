@@ -175,6 +175,31 @@ SELECT 'Mathieu', 'Noah', 'admin@gmail.com', '$2y$10$.8cICO7AduY7LNbcYYxuF.H1DXt
 FROM roles
 WHERE
     role = 'admin';
+    INSERT INTO
+    users (
+        nom,
+        prenom,
+        email,
+        password,
+        id_role
+    )
+SELECT 'Alain', 'alah', 'recept@gmail.com', '$2y$12$IH3t9h/j6gwW4iS/Qp8WIeqj4H11gB3UW.Nnzd67xwMsjUEuy0JlG', id
+FROM roles
+WHERE
+    role = 'receptioniste';
+
+        INSERT INTO
+    users (
+        nom,
+        prenom,
+        email,
+        password,
+        id_role
+    )
+SELECT 'Boys', 'Jazz', 'client@gmail.com', '$2y$12$bXbM60El.fUbSHn6fTaD9.NzycYnQrg71fkV8h8DQwbBEHmeRSNUe', id
+FROM roles
+WHERE
+    role = 'client';
 -- CA
 
 SELECT COALESCE(SUM(
@@ -223,6 +248,6 @@ WHERE sres.nom = 'en attente'
   AND c.deleted_at IS NULL;
 
 
-  INSERT INTO users (nom, prenom, email, password, id_role) 
-  SELECT nom, prenom, email, password, id_role
-  FROM userss;
+--   INSERT INTO users (nom, prenom, email, password, id_role) 
+--   SELECT nom, prenom, email, password, id_role
+--   FROM userss;
