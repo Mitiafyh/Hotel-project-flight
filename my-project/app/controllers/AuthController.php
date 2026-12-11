@@ -135,7 +135,7 @@ class AuthController
         }
 
         try {
-            $this->userModel->create([
+            $userId = $this->userModel->create([
                 'nom'       => $nom,
                 'prenom'    => $prenom,
                 'email'     => $email,
@@ -146,6 +146,9 @@ class AuthController
                 'csrfToken' => $this->csrfToken(),
             ]);
 
+            $token = $this->userModel->createEmailVerificationToken($userId);
+            $this->sendVerificationEmail($email, $token);
+
             Flight::redirect('/login?message=inscription');
         } catch (PDOException $e) {
             Flight::render('auth/register', [
@@ -154,6 +157,7 @@ class AuthController
                 'prenom'    => $prenom,
                 'email'     => $email,
                 'telephone' => $telephone,
+                'csrfToken' => $this->csrfToken(),
             ]);
         }
     }
@@ -234,6 +238,23 @@ class AuthController
         Flight::render('auth/login', ['success' => 'Votre mot de passe a été réinitialisé. Vous pouvez vous connecter.', 'csrfToken' => $this->csrfToken()]);
     }
 
+    public function verifyEmail(): void
+    {
+        $token = (string) ($_GET['token'] ?? '');
+        if ($token === '' || !$this->userModel->verifyEmailToken($token)) {
+            Flight::render('auth/login', [
+                'error'     => 'Ce lien de vérification est invalide ou a expiré.',
+                'csrfToken' => $this->csrfToken(),
+            ]);
+            return;
+        }
+
+        Flight::render('auth/login', [
+            'success'   => 'Votre adresse e-mail est vérifiée. Vous pouvez maintenant vous connecter.',
+            'csrfToken' => $this->csrfToken(),
+        ]);
+    }
+
     private function startSecureSession(): void
     {
         if (session_status() !== PHP_SESSION_NONE) return;
@@ -261,6 +282,17 @@ class AuthController
         $link = $baseUrl . '/reset-password/' . rawurlencode($token);
         $message = "Vous avez demandé la réinitialisation de votre mot de passe.\n\nUtilisez ce lien dans l’heure : {$link}\n\nSi vous n’êtes pas à l’origine de cette demande, ignorez cet e-mail.";
         @mail($email, 'Réinitialisation de votre mot de passe', $message, "Content-Type: text/plain; charset=UTF-8\r\n");
+    }
+    private function sendVerificationEmail(string $email, string $token): void
+    {
+        $baseUrl = rtrim((string) Flight::get('app.url'), '/');
+        if ($baseUrl === '') {
+            return;
+        }
+        $link = $baseUrl . '/verify-email?token=' . rawurlencode($token);
+        $message = "Bienvenue !\n\nConfirmez votre adresse e-mail en cliquant sur ce lien (valable 24h) :\n{$link}";
+        @mail($email, 'Vérification de votre adresse e-mail', $message, "Content-Type: text/plain; charset=UTF-8\r\n");
+        error_log($link);
     }
 
     private function redirectByRole(array $user): void

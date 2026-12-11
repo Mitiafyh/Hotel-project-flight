@@ -90,4 +90,6 @@ $router->group('', function (Router $router) use ($app) {
 
 	$router->get('/admin/dashboard', [AdminDashboardController::class, 'index']);
 
+	$router->get('/verify-email', [AuthController::class, 'verifyEmail']);
+
 }, [SecurityHeadersMiddleware::class]);

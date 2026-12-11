@@ -390,4 +390,46 @@ class UserModel
 
         return $stmt->rowCount() > 0;
     }
+    public function createEmailVerificationToken(int $userId, int $ttlSeconds = 86400): string
+    {
+        $this->pdo->prepare('DELETE FROM email_verification_tokens WHERE user_id = ? OR expires_at < ?')
+            ->execute([$userId, time()]);
+
+        $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+        $this->pdo->prepare(
+            'INSERT INTO email_verification_tokens (user_id, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?)'
+        )->execute([$userId, hash('sha256', $token), time() + $ttlSeconds, time()]);
+
+        return $token;
+    }
+
+    public function verifyEmailToken(string $token): bool
+    {
+        $hash = hash('sha256', trim($token));
+        $stmt = $this->pdo->prepare(
+            'SELECT id, user_id FROM email_verification_tokens WHERE token_hash = ? AND used_at IS NULL AND expires_at >= ? LIMIT 1'
+        );
+        $stmt->execute([$hash, time()]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($row === false) {
+            return false;
+        }
+
+        $this->pdo->beginTransaction();
+        try {
+            $this->markEmailAsVerified((int) $row['user_id']);
+            $this->pdo->prepare('UPDATE email_verification_tokens SET used_at = ? WHERE id = ?')
+                ->execute([time(), (int) $row['id']]);
+            $this->pdo->prepare('DELETE FROM email_verification_tokens WHERE user_id = ? AND id != ?')
+                ->execute([(int) $row['user_id'], (int) $row['id']]);
+            $this->pdo->commit();
+            return true;
+        } catch (\PDOException $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
 }
