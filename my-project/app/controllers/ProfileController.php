@@ -44,27 +44,97 @@ class ProfileController
         }
 
         $nom = trim((string) ($data['nom'] ?? ''));
-        $email = trim((string) ($data['email'] ?? ''));
-
-        if ($nom === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if ($nom === '') {
             Flight::render('client_espace/profil', [
-                'user' => array_merge($user, ['nom' => $nom, 'email' => $email]),
+                'user' => array_merge($user, ['nom' => $nom]),
                 'csrfToken' => $this->csrfToken(),
-                'error' => 'Le nom et un email valide sont obligatoires.',
+                'error' => 'Le nom est obligatoire.',
             ]);
             return;
         }
 
         try {
-            $this->userModel->updateProfileIdentity((int) $user['id'], $nom, $email);
+            $this->userModel->updateProfileName((int) $user['id'], $nom);
             Flight::redirect('/profil?message=profil_modifie');
         } catch (PDOException $e) {
             Flight::render('client_espace/profil', [
-                'user' => array_merge($user, ['nom' => $nom, 'email' => $email]),
+                'user' => array_merge($user, ['nom' => $nom]),
                 'csrfToken' => $this->csrfToken(),
-                'error' => 'Impossible de modifier le profil (email deja utilise ?).',
+                'error' => 'Impossible de modifier le profil.',
             ]);
         }
+    }
+
+    public function requestEmailChange(): void
+    {
+        $user = $this->requireClientUser();
+        if ($user === null) return;
+        $data = Flight::request()->data->getData();
+        if (!$this->isValidCsrfToken((string) ($data['csrf_token'] ?? ''))) {
+            Flight::halt(403, 'Requête invalide. Veuillez réessayer.');
+            return;
+        }
+
+        $email = strtolower(trim((string) ($data['email'] ?? '')));
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strcasecmp($email, (string) $user['email']) === 0) {
+            Flight::render('client_espace/profil', [
+                'user' => $user,
+                'csrfToken' => $this->csrfToken(),
+                'error' => 'Saisissez une adresse valide et différente de votre adresse actuelle.',
+            ]);
+            return;
+        }
+
+        try {
+            if ($this->userModel->findByEmail($email) !== null) {
+                Flight::render('client_espace/profil', [
+                    'user' => $user,
+                    'csrfToken' => $this->csrfToken(),
+                    'error' => 'Cette adresse e-mail est déjà utilisée.',
+                ]);
+                return;
+            }
+            $token = $this->userModel->createEmailChangeToken((int) $user['id'], $email);
+            $baseUrl = rtrim((string) Flight::get('app.url'), '/');
+            if ($baseUrl === '') throw new \RuntimeException('URL de l’application manquante.');
+            $link = $baseUrl . '/verify-email-change/' . rawurlencode($token);
+            error_log($link);
+            $message = "Confirmez votre nouvelle adresse e-mail dans les 24 heures :\n{$link}\n\nVotre adresse actuelle reste active tant que vous ne confirmez pas ce lien.";
+            if (!@mail($email, 'Confirmation de votre nouvelle adresse e-mail', $message, "Content-Type: text/plain; charset=UTF-8\r\n")) {
+                throw new \RuntimeException('Envoi du message impossible.');
+            }
+            Flight::redirect('/profil?message=verification_email_envoyee');
+        } catch (PDOException $e) {
+            Flight::render('client_espace/profil', [
+                'user' => $user,
+                'csrfToken' => $this->csrfToken(),
+                'error' => 'Cette adresse e-mail est déjà utilisée ou la demande n’a pas pu être enregistrée.',
+            ]);
+        } catch (\RuntimeException $e) {
+            Flight::render('client_espace/profil', [
+                'user' => $user,
+                'csrfToken' => $this->csrfToken(),
+                'error' => 'La demande a été enregistrée, mais le courriel n’a pas pu être envoyé.',
+            ]);
+        }
+    }
+
+    public function confirmEmailChange(string $token): void
+    {
+        if ($token === '') {
+            Flight::render('auth/login', ['error' => 'Ce lien de changement d’adresse est invalide ou expiré.']);
+            return;
+        }
+        try {
+            $confirmed = $this->userModel->confirmEmailChange($token);
+        } catch (PDOException $e) {
+            $confirmed = false;
+        }
+        Flight::render('auth/login', [
+            'success' => $confirmed ? 'Votre nouvelle adresse e-mail est confirmée. Vous pouvez vous connecter avec celle-ci.' : null,
+            'error' => $confirmed ? null : 'Ce lien de changement d’adresse est invalide, expiré ou cette adresse est déjà utilisée.',
+            'csrfToken' => $this->csrfToken(),
+        ]);
     }
 
     public function updatePassword(): void

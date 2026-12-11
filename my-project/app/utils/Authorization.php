@@ -38,4 +38,32 @@ final class Authorization
         $_SESSION['user'] = $user;
         return $user;
     }
+    
+    public static function isEmailVerified(?array $user): bool
+    {
+        if (!is_array($user)) {
+            return false;
+        }
+        if (array_key_exists('email_verified', $user)) {
+            return (bool) $user['email_verified'];
+        }
+        return !empty($user['email_verified_at'])
+            && trim((string) $user['email_verified_at']) !== '';
+    }
+
+    public static function requireVerifiedEmail(?array $user, string $redirectUrl = '/login'): bool
+    {
+        if (self::isEmailVerified($user)) {
+            return true;
+        }
+
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+
+        $emailParam = !empty($user['email']) ? '?email=' . rawurlencode((string) $user['email']) : '';
+        $_SESSION['flash_error'] = 'Veuillez vérifier votre adresse e-mail avant d’effectuer cette action.';
+        Flight::redirect($redirectUrl . $emailParam);
+        return false;
+    }
 }

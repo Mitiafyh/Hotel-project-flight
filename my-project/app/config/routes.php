@@ -86,7 +86,9 @@ $router->group('', function (Router $router) use ($app) {
 	$router->post('/mes-reservations/@id:[0-9]+/annuler', [ClientEspaceController::class, 'annulerReservation']);
 	$router->get('/profil', [ProfileController::class, 'show']);
 	$router->post('/profil', [ProfileController::class, 'updateIdentity']);
+	$router->post('/profil/email', [ProfileController::class, 'requestEmailChange']);
 	$router->post('/profil/password', [ProfileController::class, 'updatePassword']);
+	$router->get('/verify-email-change/@token', [ProfileController::class, 'confirmEmailChange']);
 
 	$router->get('/admin/dashboard', [AdminDashboardController::class, 'index']);
 

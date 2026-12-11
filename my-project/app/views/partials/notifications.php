@@ -24,6 +24,7 @@ $messages = [
     'inscription' => 'Votre compte a été créé. Vous pouvez maintenant vous connecter.',
     'profil_modifie' => 'Votre profil a ete modifie avec succes.',
     'motdepasse_modifie' => 'Votre mot de passe a ete modifie avec succes.',
+    'verification_email_envoyee' => 'Un lien de confirmation a été envoyé à votre nouvelle adresse e-mail. Il est valable 24 heures.',
 ];
 
 $errors = [

@@ -62,6 +62,8 @@ $app->set('csp_nonce', $nonce);
  *           User Configuration               *
  **********************************************/
 return [
+	// URL utilisée dans les liens de vérification et de réinitialisation.
+	'app_url' => 'http://localhost:8000',
 	/**************************************
 	 *         Database Settings          *
 	 **************************************/

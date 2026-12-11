@@ -340,16 +340,60 @@ class UserModel
         return $stmt->rowCount() > 0;
     }
 
-    public function updateProfileIdentity(int $id, string $nom, string $email): bool
+    public function updateProfileName(int $id, string $nom): bool
     {
-        $stmt = $this->pdo->prepare('UPDATE users SET nom = :nom, email = :email WHERE id = :id');
+        $stmt = $this->pdo->prepare('UPDATE users SET nom = :nom WHERE id = :id');
         $stmt->execute([
             ':id' => $id,
             ':nom' => trim($nom),
-            ':email' => trim(strtolower($email)),
         ]);
 
         return $stmt->rowCount() > 0;
+    }
+
+    public function createEmailChangeToken(int $userId, string $newEmail, int $ttlSeconds = 86400): string
+    {
+        $email = trim(strtolower($newEmail));
+        $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+        $this->pdo->beginTransaction();
+        try {
+            $this->pdo->prepare('DELETE FROM email_change_tokens WHERE user_id = ?')->execute([$userId]);
+            $this->pdo->prepare(
+                'INSERT INTO email_change_tokens (user_id, new_email, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?)'
+            )->execute([$userId, $email, hash('sha256', $token), time() + $ttlSeconds, time()]);
+            $this->pdo->commit();
+            return $token;
+        } catch (\PDOException $e) {
+            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    public function confirmEmailChange(string $token): bool
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT id, user_id, new_email FROM email_change_tokens WHERE token_hash = ? AND expires_at >= ? LIMIT 1'
+        );
+        $stmt->execute([hash('sha256', trim($token)), time()]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($row === false) return false;
+
+        $this->pdo->beginTransaction();
+        try {
+            $update = $this->pdo->prepare('UPDATE users SET email = ?, email_verified_at = ? WHERE id = ?');
+            $update->execute([$row['new_email'], date('Y-m-d H:i:s'), (int) $row['user_id']]);
+            if ($update->rowCount() < 1) {
+                $this->pdo->rollBack();
+                return false;
+            }
+            $this->pdo->prepare('DELETE FROM email_change_tokens WHERE user_id = ?')->execute([(int) $row['user_id']]);
+            $this->pdo->prepare('DELETE FROM email_verification_tokens WHERE user_id = ?')->execute([(int) $row['user_id']]);
+            $this->pdo->commit();
+            return true;
+        } catch (\PDOException $e) {
+            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+            throw $e;
+        }
     }
 
     public function getPasswordHashById(int $id): ?string

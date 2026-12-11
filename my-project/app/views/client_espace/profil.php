@@ -22,10 +22,18 @@
             <label for="prenom">Prenom (non modifiable)</label>
             <input id="prenom" name="prenom" type="text" value="<?= htmlspecialchars((string) ($user['prenom'] ?? '')) ?>" readonly>
 
-            <label for="email">Email</label>
-            <input id="email" name="email" type="email" value="<?= htmlspecialchars((string) ($user['email'] ?? '')) ?>" required>
+            <p><strong>Email actuel :</strong> <?= htmlspecialchars((string) ($user['email'] ?? '')) ?>
+                <?= \app\utils\Authorization::isEmailVerified($user ?? null) ? '· Vérifié' : '· Non vérifié' ?></p>
 
-            <button type="submit">Mettre a jour le profil</button>
+            <button type="submit">Mettre à jour le profil</button>
+        </form>
+
+        <form action="/profil/email" method="POST">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($csrfToken ?? '')) ?>">
+            <label for="email">Nouvelle adresse e-mail</label>
+            <input id="email" name="email" type="email" maxlength="254" required>
+            <button type="submit">Envoyer le lien de confirmation</button>
+            <p>Votre adresse actuelle reste active jusqu’à la confirmation du lien envoyé à la nouvelle adresse.</p>
         </form>
 
         <form action="/profil/password" method="POST">
