@@ -4,6 +4,7 @@ namespace app\controllers;
 
 use app\models\ChambreModel;
 use app\models\ReservationModel;
+use app\models\AuditLogModel;
 use app\utils\Authorization;
 use Flight;
 use PDOException;
@@ -12,11 +13,13 @@ class ChambreController
 {
     private ChambreModel $modele;
     private ReservationModel $reservationModel;
+    private AuditLogModel $auditLogModel;
 
     public function __construct()
     {
         $this->modele = new ChambreModel();
         $this->reservationModel = new ReservationModel();
+        $this->auditLogModel = new AuditLogModel();
     }
 
     // Liste des chambres
@@ -323,6 +326,18 @@ class ChambreController
         try {
             $deleted = $this->modele->delete($id);
 
+            if ($deleted) {
+                $actorId = (string) ($_SESSION['user']['id'] ?? 0);
+                $this->auditLogModel->addAudit(
+                    'suppression logique',
+                    'chambres',
+                    (string) $id,
+                    $actorId,
+                    'Chambre active: ' . (string) ($existing['numero'] ?? ''),
+                    'Chambre supprimée logiquement'
+                );
+            }
+
             Flight::redirect('/chambres?' . ($deleted ? 'message=supprime' : 'error=suppression'));
         } catch (PDOException $e) {
             $chambres = $this->modele->findAll();
@@ -352,6 +367,18 @@ class ChambreController
                 if (file_exists($photoFile)) {
                     unlink($photoFile);
                 }
+            }
+
+            if ($deleted) {
+                $actorId = (string) ($_SESSION['user']['id'] ?? 0);
+                $this->auditLogModel->addAudit(
+                    'suppression definitive',
+                    'chambres',
+                    (string) $id,
+                    $actorId,
+                    'Chambre: ' . (string) ($existing['numero'] ?? ''),
+                    'Chambre supprimée définitivement'
+                );
             }
 
             Flight::redirect('/chambres?' . ($deleted ? 'message=supprime_definitif' : 'error=force_suppression'));

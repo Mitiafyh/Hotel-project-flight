@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\models\UserModel;
+use app\models\AuditLogModel;
 use app\utils\Authorization;
 use app\utils\PasswordPolicy;
 use Flight;
@@ -11,6 +12,7 @@ use PDOException;
 class UserController
 {
     private UserModel $modele;
+    private AuditLogModel $auditLogModel;
 
     public function __construct()
     {
@@ -18,6 +20,7 @@ class UserController
             session_start();
         }
         $this->modele = new UserModel();
+        $this->auditLogModel = new AuditLogModel();
     }
 
     private function requireAdmin(): bool
@@ -187,7 +190,7 @@ class UserController
         }
 
         try {
-            $this->modele->update($id, [
+            $updated = $this->modele->update($id, [
                 'nom'       => $nom,
                 'prenom'    => $prenom,
                 'email'     => $email,
@@ -196,6 +199,22 @@ class UserController
                 'role'      => $roleName,
                 'telephone' => $telephone,
             ]);
+
+            if ($updated) {
+                $oldRole = (string) ($existing['role'] ?? '');
+                if ($oldRole !== $roleName) {
+                    $actorId = (string) ($_SESSION['user']['id'] ?? 0);
+                    $this->auditLogModel->addAudit(
+                        'changement de role',
+                        'users',
+                        (string) $id,
+                        $actorId,
+                        'Rôle: ' . $oldRole,
+                        'Rôle: ' . $roleName
+                    );
+                }
+            }
+
             Flight::redirect('/users?message=modifie');
         } catch (PDOException $e) {
             Flight::render('users/formulaire', [
@@ -221,8 +240,25 @@ class UserController
             return;
         }
 
+        $existing = $this->modele->findById($id);
+        if ($existing === null) {
+            Flight::redirect('/users?error=suppression');
+            return;
+        }
+
         try {
-            $this->modele->delete($id);
+            $deleted = $this->modele->delete($id);
+            if ($deleted) {
+                $actorId = (string) ($_SESSION['user']['id'] ?? 0);
+                $this->auditLogModel->addAudit(
+                    'suppression definitive',
+                    'users',
+                    (string) $id,
+                    $actorId,
+                    'Utilisateur actif: ' . (string) ($existing['email'] ?? ''),
+                    'Utilisateur supprimé définitivement'
+                );
+            }
             Flight::redirect('/users?message=supprime');
         } catch (PDOException $e) {
             $users = $this->modele->findAll();

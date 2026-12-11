@@ -62,6 +62,8 @@ $app->set('csp_nonce', $nonce);
  *           User Configuration               *
  **********************************************/
 return [
+	'app_url' => 'http://localhost:8000',
+
 	/**************************************
 	 *         Database Settings          *
 	 **************************************/

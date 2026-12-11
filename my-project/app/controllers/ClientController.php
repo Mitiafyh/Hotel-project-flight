@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\models\ClientModel;
+use app\models\AuditLogModel;
 use app\utils\Authorization;
 use app\utils\PasswordPolicy;
 use Flight;
@@ -11,10 +12,12 @@ use PDOException;
 class ClientController
 {
     private ClientModel $modele;
+    private AuditLogModel $auditLogModel;
 
     public function __construct()
     {
         $this->modele = new ClientModel();
+        $this->auditLogModel = new AuditLogModel();
     }
 
     public function index(): void
@@ -162,9 +165,26 @@ class ClientController
             return;
         }
 
+        $existing = $this->modele->findById($id);
+        if ($existing === null) {
+            Flight::redirect('/clients?error=suppression');
+            return;
+        }
+
         try {
-            $this->modele->delete($id);
-            Flight::redirect('/clients?message=supprime');
+            $deleted = $this->modele->delete($id);
+            if ($deleted) {
+                $actorId = (string) ($_SESSION['user']['id'] ?? 0);
+                $this->auditLogModel->addAudit(
+                    'suppression logique',
+                    'clients',
+                    (string) $id,
+                    $actorId,
+                    'Client actif',
+                    'Client supprimé logiquement: ' . (string) ($existing['email'] ?? '')
+                );
+            }
+            Flight::redirect('/clients?' . ($deleted ? 'message=supprime' : 'error=suppression'));
         } catch (PDOException $e) {
             Flight::redirect('/clients?error=suppression');
         }
@@ -176,8 +196,25 @@ class ClientController
             return;
         }
 
+        $existing = $this->modele->findByIdWithDeleted($id);
+        if ($existing === null) {
+            Flight::redirect('/clients?error=force_suppression');
+            return;
+        }
+
         try {
             $deleted = $this->modele->forceDelete($id);
+            if ($deleted) {
+                $actorId = (string) ($_SESSION['user']['id'] ?? 0);
+                $this->auditLogModel->addAudit(
+                    'suppression definitive',
+                    'clients',
+                    (string) $id,
+                    $actorId,
+                    'Client: ' . (string) ($existing['email'] ?? ''),
+                    'Client et utilisateur supprimés définitivement'
+                );
+            }
             Flight::redirect('/clients?' . ($deleted ? 'message=supprime_definitif' : 'error=force_suppression'));
         } catch (PDOException $e) {
             Flight::redirect('/clients?error=force_suppression');
