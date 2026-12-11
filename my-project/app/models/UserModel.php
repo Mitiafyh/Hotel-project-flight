@@ -41,6 +41,7 @@ class UserModel
                 u.nom,
                 u.prenom,
                 u.email,
+                u.email_verified_at,
                 u.id_role,
                 r.role,
                 c.telephone
@@ -63,6 +64,7 @@ class UserModel
                 u.nom,
                 u.prenom,
                 u.email,
+                u.email_verified_at,
                 u.id_role,
                 r.role,
                 c.telephone
@@ -87,6 +89,7 @@ class UserModel
                 u.nom,
                 u.prenom,
                 u.email,
+                u.email_verified_at,
                 u.password,
                 u.id_role,
                 r.role
@@ -220,15 +223,22 @@ class UserModel
         $this->pdo->beginTransaction();
 
         try {
+            $emailVerifiedAt = null;
+            if (!empty($data['email_verified_at'])) {
+                $emailVerifiedAt = (string) $data['email_verified_at'];
+            } elseif (!empty($data['email_verified'])) {
+                $emailVerifiedAt = date('Y-m-d H:i:s');
+            }
             $sql = '
-                INSERT INTO users (nom, prenom, email, password, id_role)
-                VALUES (:nom, :prenom, :email, :password, :id_role)
+                INSERT INTO users (nom, prenom, email, email_verified_at, password, id_role)
+                VALUES (:nom, :prenom, :email, :email_verified_at, :password, :id_role)
             ';
             $stmt = $this->pdo->prepare($sql);
             $stmt->execute([
                 ':nom'      => trim((string) $data['nom']),
                 ':prenom'   => trim((string) $data['prenom']),
                 ':email'    => trim(strtolower((string) $data['email'])),
+                ':email_verified_at' => $emailVerifiedAt,
                 ':password' => password_hash((string) $data['password'], PASSWORD_DEFAULT),
                 ':id_role'  => (int) $data['id_role'],
             ]);
@@ -357,6 +367,25 @@ class UserModel
         $stmt->execute([
             ':id' => $id,
             ':password' => password_hash($plainPassword, PASSWORD_DEFAULT),
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+    public function isEmailVerified(?array $user): bool
+    {
+        return is_array($user)
+            && !empty($user['email_verified_at'])
+            && trim((string) $user['email_verified_at']) !== '';
+    }
+
+    public function markEmailAsVerified(int $userId): bool
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE users SET email_verified_at = :verified_at WHERE id = :id'
+        );
+        $stmt->execute([
+            ':verified_at' => date('Y-m-d H:i:s'),
+            ':id'          => $userId,
         ]);
 
         return $stmt->rowCount() > 0;
