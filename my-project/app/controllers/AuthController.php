@@ -314,4 +314,28 @@ class AuthController
     {
         return preg_match('#^/reserver/[0-9]+$#D', $redirect) === 1 ? $redirect : null;
     }
+
+    public function resendVerification(): void
+    {
+        $data = Flight::request()->data->getData();
+        if (!$this->isValidCsrfToken((string) ($data['csrf_token'] ?? ''))) {
+            Flight::halt(403, 'Requête invalide. Veuillez réessayer.');
+            return;
+        }
+
+        $email = trim((string) ($data['email'] ?? ''));
+        if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $user = $this->userModel->findByEmail($email);
+            if ($user !== null && !$this->userModel->isEmailVerified($user)) {
+                $token = $this->userModel->createEmailVerificationToken((int) $user['id']);
+                $this->sendVerificationEmail((string) $user['email'], $token);
+            }
+        }
+
+        Flight::render('auth/login', [
+            'success'   => 'Si ce compte existe et n’est pas encore vérifié, un nouveau lien de vérification a été envoyé.',
+            'email'     => $email,
+            'csrfToken' => $this->csrfToken(),
+        ]);
+    }
 }
