@@ -38,6 +38,21 @@
                             <div><dt>Sous-total</dt><dd><?= number_format((float) $line['sous_total'], 2, ',', ' ') ?></dd></div>
                         </dl>
                         <span class="status-pill" data-status="<?= htmlspecialchars((string) ($line['statut'] ?? 'en préparation')) ?>"><?= htmlspecialchars((string) ($line['statut'] ?? 'en préparation')) ?></span>
+                        <?php if (!empty($line['historique_statuts'])): ?>
+                            <details>
+                                <summary>Historique des statuts</summary>
+                                <ol>
+                                    <?php foreach ($line['historique_statuts'] as $entry): ?>
+                                        <li>
+                                            <?= htmlspecialchars((string) ($entry['old_status'] ?? 'Création')) ?>
+                                            → <?= htmlspecialchars((string) $entry['new_status']) ?>
+                                            · <?= htmlspecialchars((string) $entry['actor_name']) ?>
+                                            · <?= htmlspecialchars((string) $entry['changed_at']) ?>
+                                        </li>
+                                    <?php endforeach; ?>
+                                </ol>
+                            </details>
+                        <?php endif; ?>
                     </li>
                 <?php endforeach; ?>
             </ul>

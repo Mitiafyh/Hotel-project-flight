@@ -49,6 +49,7 @@
                         <?php if (in_array((string) ($r['statut'] ?? ''), ['en attente', 'confirmée'], true)): ?>
                             <div class="booking-actions">
                                 <form action="/mes-reservations/<?= (int) $r['id'] ?>/annuler" method="POST" data-confirm="Annuler cette réservation ?" onsubmit="return confirm('Voulez-vous vraiment annuler cette réservation ?');">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) $csrfToken) ?>">
                                     <button class="button-danger" type="submit">Annuler</button>
                                 </form>
                             </div>

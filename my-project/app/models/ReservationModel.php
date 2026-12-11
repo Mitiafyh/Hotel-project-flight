@@ -138,7 +138,7 @@ class ReservationModel
         return $stmt->rowCount() === 1;
     }
 
-    public function confirmReservationGroup(int $clientId, string $groupId): bool
+    public function confirmReservationGroup(int $clientId, string $groupId, ?int $actorUserId = null): bool
     {
         $this->pdo->beginTransaction();
         try {
@@ -184,6 +184,12 @@ class ReservationModel
                     ':reservation_id' => $reservationId,
                     ':status_id' => $pendingStatusId,
                 ]);
+                $this->recordStatusHistory(
+                    $reservationId,
+                    null,
+                    'en attente',
+                    $actorUserId ?? $this->findUserIdByClientId($clientId)
+                );
                 $linkReservation->execute([$reservationId, (int) $line['id']]);
             }
 
@@ -226,8 +232,13 @@ class ReservationModel
             return null;
         }
 
+        $historyByReservation = $this->findStatusHistoryByReservationIds(array_column($lines, 'reservation_id'));
+
         $total = 0.0;
         foreach ($lines as &$line) {
+            $line['historique_statuts'] = $line['reservation_id'] !== null
+                ? ($historyByReservation[(int) $line['reservation_id']] ?? [])
+                : [];
             $start = new DateTime(substr((string) $line['date_debut'], 0, 10));
             $end = new DateTime(substr((string) $line['date_fin'], 0, 10));
             $line['nuits'] = max(1, (int) $start->diff($end)->days);
@@ -247,7 +258,7 @@ class ReservationModel
         ];
     }
 
-    public function cancelReservationGroupByStaff(string $groupId): bool
+    public function cancelReservationGroupByStaff(string $groupId, ?int $actorUserId = null): bool
     {
         $this->pdo->beginTransaction();
         try {
@@ -271,6 +282,12 @@ class ReservationModel
                 $this->closeReservationStatus((int) $reservation['status_row_id']);
                 $insert = $this->pdo->prepare('INSERT INTO status_reservations (id_reservation, id_status_res) VALUES (?, ?)');
                 $insert->execute([(int) $reservation['id'], $cancelledStatusId]);
+                $this->recordStatusHistory(
+                    (int) $reservation['id'],
+                    (string) $reservation['statut'],
+                    'annulée',
+                    $actorUserId
+                );
                 if ($reservation['statut'] === 'confirmée') {
                     $this->releaseRoomStatus(
                         (int) $reservation['id_chambre'],
@@ -590,7 +607,7 @@ class ReservationModel
         return $this->createMany([$data])[0];
     }
 
-    public function createMany(array $reservations): array
+    public function createMany(array $reservations, ?int $actorUserId = null): array
     {
         if ($reservations === []) {
             return [];
@@ -630,6 +647,12 @@ class ReservationModel
                     ':id_reservation' => $reservationId,
                     ':id_status_res' => $idStatusAttente,
                 ]);
+                $this->recordStatusHistory(
+                    $reservationId,
+                    null,
+                    'en attente',
+                    $actorUserId ?? $this->findUserIdByClientId((int) $data['id_client'])
+                );
                 $reservationIds[] = $reservationId;
             }
 
@@ -643,7 +666,7 @@ class ReservationModel
         }
     }
 
-    public function confirmByStaff(int $reservationId): bool
+    public function confirmByStaff(int $reservationId, ?int $actorUserId = null): bool
     {
         $this->pdo->beginTransaction();
 
@@ -681,6 +704,7 @@ class ReservationModel
                 ':id_reservation' => $reservationId,
                 ':id_status_res' => $idStatusConfirmee,
             ]);
+            $this->recordStatusHistory($reservationId, 'en attente', 'confirmée', $actorUserId);
 
             $idStatusNonDisponible = $this->findOrCreateRoomStatusId('non disponible');
             $stmtRoomStatus = $this->pdo->prepare('
@@ -704,17 +728,17 @@ class ReservationModel
         }
     }
 
-    public function cancelByClient(int $reservationId, int $idClient): bool
+    public function cancelByClient(int $reservationId, int $idClient, ?int $actorUserId = null): bool
     {
-        return $this->cancel($reservationId, $idClient);
+        return $this->cancel($reservationId, $idClient, $actorUserId);
     }
 
-    public function cancelByStaff(int $reservationId): bool
+    public function cancelByStaff(int $reservationId, ?int $actorUserId = null): bool
     {
-        return $this->cancel($reservationId, null);
+        return $this->cancel($reservationId, null, $actorUserId);
     }
 
-    private function cancel(int $reservationId, ?int $idClient): bool
+    private function cancel(int $reservationId, ?int $idClient, ?int $actorUserId): bool
     {
         $this->pdo->beginTransaction();
 
@@ -753,6 +777,12 @@ class ReservationModel
                 ':id_reservation' => $reservationId,
                 ':id_status_res' => $idStatusAnnulee,
             ]);
+            $this->recordStatusHistory(
+                $reservationId,
+                (string) $reservation['statut'],
+                'annulée',
+                $actorUserId ?? ($idClient !== null ? $this->findUserIdByClientId($idClient) : null)
+            );
 
             if ($reservation['statut'] === 'confirmée') {
                 $this->releaseRoomStatus(
@@ -783,6 +813,45 @@ class ReservationModel
             WHERE id = ?
         ");
         $stmt->execute([$statusId]);
+    }
+
+    public function findStatusHistoryByReservationIds(array $reservationIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $reservationIds), static fn (int $id): bool => $id > 0)));
+        if ($ids === []) return [];
+
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $this->pdo->prepare(
+            "SELECT h.reservation_id, h.old_status, h.new_status, h.changed_at,
+                    CASE WHEN u.id IS NULL THEN 'Utilisateur non enregistré' ELSE trim(u.prenom || ' ' || u.nom) END AS actor_name
+             FROM reservation_status_history h
+             LEFT JOIN users u ON u.id = h.user_id
+             WHERE h.reservation_id IN ($placeholders)
+             ORDER BY h.changed_at ASC, h.id ASC"
+        );
+        $stmt->execute($ids);
+        $history = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $history[(int) $row['reservation_id']][] = $row;
+        }
+        return $history;
+    }
+
+    private function recordStatusHistory(int $reservationId, ?string $oldStatus, string $newStatus, ?int $userId): void
+    {
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO reservation_status_history (reservation_id, old_status, new_status, user_id, changed_at)
+             VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)'
+        );
+        $stmt->execute([$reservationId, $oldStatus, $newStatus, $userId]);
+    }
+
+    private function findUserIdByClientId(int $clientId): ?int
+    {
+        $stmt = $this->pdo->prepare('SELECT id_user FROM clients WHERE id = ? LIMIT 1');
+        $stmt->execute([$clientId]);
+        $userId = $stmt->fetchColumn();
+        return $userId === false ? null : (int) $userId;
     }
 
     private function findOrCreateRoomStatusId(string $nom): int

@@ -59,10 +59,12 @@
                                 <div class="booking-actions">
                                     <?php if ($reservation['statut'] === 'en attente'): ?>
                                         <form action="/reservations/<?= (int) $reservation['id'] ?>/confirmer" method="POST">
+                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) $csrfToken) ?>">
                                             <button type="submit">Confirmer</button>
                                         </form>
                                     <?php endif; ?>
                                     <form action="/reservations/<?= (int) $reservation['id'] ?>/annuler" method="POST" data-confirm="Annuler cette réservation ?" onsubmit="return confirm('Voulez-vous vraiment annuler cette réservation ?');">
+                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) $csrfToken) ?>">
                                         <button class="button-danger" type="submit">Annuler</button>
                                     </form>
                                 </div>

@@ -170,13 +170,21 @@ class ClientEspaceController
         }
 
         try {
-            if ($this->reservationModel->confirmReservationGroup((int) $client['id'], $groupId)) {
+            if ($this->reservationModel->confirmReservationGroup((int) $client['id'], $groupId, (int) $client['id_user'])) {
                 Flight::redirect('/mes-reservations?message=confirmee');
                 return;
             }
             Flight::redirect('/panier-reservation?error=vide');
+        } catch (\RuntimeException $e) {
+            if (str_contains($e->getMessage(), 'n’est plus disponible')) {
+                Flight::redirect('/panier-reservation?error=indisponible');
+                return;
+            }
+            error_log('Échec de confirmation de réservation : ' . $e->getMessage());
+            Flight::redirect('/panier-reservation?error=confirmation');
         } catch (\Throwable $e) {
-            Flight::redirect('/panier-reservation?error=indisponible');
+            error_log('Échec de confirmation de réservation : ' . $e->getMessage());
+            Flight::redirect('/panier-reservation?error=confirmation');
         }
     }
 
@@ -192,6 +200,7 @@ class ClientEspaceController
         Flight::render('client_espace/mes_reservations', [
             'client'       => $client,
             'reservations' => $reservations,
+            'csrfToken' => $this->csrfToken(),
         ]);
     }
 
@@ -203,7 +212,13 @@ class ClientEspaceController
             return;
         }
 
-        $cancelled = $this->reservationModel->cancelByClient($id, (int) $client['id']);
+        $data = Flight::request()->data->getData();
+        if (!$this->isValidCsrfToken((string) ($data['csrf_token'] ?? ''))) {
+            Flight::halt(403, 'Requête invalide. Veuillez réessayer.');
+            return;
+        }
+
+        $cancelled = $this->reservationModel->cancelByClient($id, (int) $client['id'], (int) $client['id_user']);
         Flight::redirect('/mes-reservations' . ($cancelled ? '?message=annulee' : '?error=annulation'));
     }
 

@@ -16,7 +16,8 @@ email: miantra@gmail.com
 mdp:miantra
 
 ### Client
-email: mitia@gmail.com
-mdp: mitia
+email: ako@gmail.com
+mdp: Rivaldo123!
 
-## méthode d'envoi des e-mails
+## méthode d'envoi des e-mail
+mail simulé: écrit dans les log

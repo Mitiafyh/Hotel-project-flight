@@ -40,6 +40,7 @@ class ReservationController
             'status' => $status,
             'sort' => $sort,
             'dir' => $dir,
+            'csrfToken' => $this->csrfToken(),
         ]);
     }
 
@@ -48,8 +49,13 @@ class ReservationController
         if (!$this->requireStaff()) {
             return;
         }
+        if (!$this->validCsrfToken()) {
+            Flight::halt(403, 'Requête invalide. Veuillez réessayer.');
+            return;
+        }
 
-        $confirmed = $this->reservationModel->confirmByStaff($id);
+        $user = Authorization::currentUser();
+        $confirmed = $this->reservationModel->confirmByStaff($id, $user === null ? null : (int) $user['id']);
         Flight::redirect('/reservations?' . ($confirmed ? 'message=confirmee' : 'error=indisponible'));
     }
 
@@ -58,8 +64,13 @@ class ReservationController
         if (!$this->requireStaff()) {
             return;
         }
+        if (!$this->validCsrfToken()) {
+            Flight::halt(403, 'Requête invalide. Veuillez réessayer.');
+            return;
+        }
 
-        $cancelled = $this->reservationModel->cancelByStaff($id);
+        $user = Authorization::currentUser();
+        $cancelled = $this->reservationModel->cancelByStaff($id, $user === null ? null : (int) $user['id']);
         Flight::redirect('/reservations?' . ($cancelled ? 'message=annulee' : 'error=annulation'));
     }
 
@@ -109,7 +120,8 @@ class ReservationController
             return;
         }
 
-        $cancelled = $this->reservationModel->cancelReservationGroupByStaff($groupId);
+        $user = Authorization::currentUser();
+        $cancelled = $this->reservationModel->cancelReservationGroupByStaff($groupId, $user === null ? null : (int) $user['id']);
         Flight::redirect('/reservations/groupe/' . rawurlencode($groupId) . ($cancelled ? '?message=annulee' : '?error=annulation'));
     }
 

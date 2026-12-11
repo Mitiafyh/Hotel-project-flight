@@ -32,6 +32,7 @@ $errors = [
     'annulation' => 'La réservation n’a pas pu être annulée.',
     'suppression' => 'La suppression n’a pas pu être effectuée.',
     'force_suppression' => 'La suppression definitive a echoue (entites liees ou droits insuffisants).',
+    'confirmation' => 'La réservation n’a pas pu être confirmée en raison d’une erreur technique. Réessayez ou consultez le journal du serveur.',
 ];
 
 if (isset($messages[$queryMessage])) {
