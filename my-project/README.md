@@ -13,7 +13,7 @@ mdp: admin
 
 ### Receptioniste
 email: miantra@gmail.com
-mdp:miantra
+mdp:Miantra123!
 
 ### Client
 email: ako@gmail.com

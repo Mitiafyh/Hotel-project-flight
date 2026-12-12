@@ -87,7 +87,7 @@ class UserController
 
         if ($nom === '' || $prenom === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || !PasswordPolicy::isValid($password) || $idRole <= 0) {
             Flight::render('users/formulaire', [
-                'user'  => null,
+                'user'  => ['nom' => $nom, 'prenom' => $prenom, 'email' => $email, 'id_role' => $idRole, 'telephone' => $telephone],
                 'roles' => $roles,
                 'error' => 'Nom, prénom, email et rôle sont obligatoires. ' . PasswordPolicy::message(),
             ]);
@@ -96,7 +96,7 @@ class UserController
 
         if ($roleName === 'client' && $telephone === '') {
             Flight::render('users/formulaire', [
-                'user'  => null,
+                'user'  => ['nom' => $nom, 'prenom' => $prenom, 'email' => $email, 'id_role' => $idRole, 'telephone' => $telephone],
                 'roles' => $roles,
                 'error' => 'Le téléphone est obligatoire pour le rôle client.',
             ]);
@@ -116,7 +116,7 @@ class UserController
             Flight::redirect('/users?message=cree');
         } catch (PDOException $e) {
             Flight::render('users/formulaire', [
-                'user'  => null,
+                'user'  => ['nom' => $nom, 'prenom' => $prenom, 'email' => $email, 'id_role' => $idRole, 'telephone' => $telephone],
                 'roles' => $roles,
                 'error' => 'Impossible de créer cet utilisateur (email déjà utilisé ?).',
             ]);
