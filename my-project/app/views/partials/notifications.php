@@ -24,6 +24,7 @@ $messages = [
     'inscription' => 'Votre compte a été créé. Vous pouvez maintenant vous connecter.',
     'profil_modifie' => 'Votre profil a ete modifie avec succes.',
     'motdepasse_modifie' => 'Votre mot de passe a ete modifie avec succes.',
+    'corbeille_restauree' => 'L’élément a été restauré.',
     'verification_email_envoyee' => 'Un lien de confirmation a été envoyé à votre nouvelle adresse e-mail. Il est valable 24 heures.',
 ];
 
@@ -32,6 +33,7 @@ $errors = [
     'annulation' => 'La réservation n’a pas pu être annulée.',
     'suppression' => 'La suppression n’a pas pu être effectuée.',
     'force_suppression' => 'La suppression definitive a echoue (entites liees ou droits insuffisants).',
+    'corbeille_action' => 'Cette action a échoué. L’élément est peut-être lié à des réservations ou a déjà été traité.',
     'confirmation' => 'La réservation n’a pas pu être confirmée en raison d’une erreur technique. Réessayez ou consultez le journal du serveur.',
 ];
 

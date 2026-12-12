@@ -70,11 +70,9 @@ class DashboardModel
             FROM reservations r
              JOIN chambres ch ON ch.id = r.id_chambre
              JOIN categories cat ON cat.id = ch.id_categorie
-             JOIN clients c ON c.id = r.id_client
             WHERE date(r.date_debut) = date("now", "localtime")
               AND ch.deleted_at IS NULL
               AND cat.deleted_at IS NULL
-              AND c.deleted_at IS NULL
         ');
 
         return (int) $stmt->fetchColumn();
@@ -92,10 +90,8 @@ class DashboardModel
             FROM reservations r
              JOIN chambres ch ON ch.id = r.id_chambre
              JOIN categories cat ON cat.id = ch.id_categorie
-             JOIN clients c ON c.id = r.id_client
             WHERE ch.deleted_at IS NULL
               AND cat.deleted_at IS NULL
-              AND c.deleted_at IS NULL
         ');
 
         return (float) $stmt->fetchColumn();
@@ -122,10 +118,8 @@ class DashboardModel
             FROM reservations r
              JOIN chambres ch ON ch.id = r.id_chambre
              JOIN categories cat ON cat.id = ch.id_categorie
-             JOIN clients c ON c.id = r.id_client
             WHERE ch.deleted_at IS NULL
-              AND cat.deleted_at IS NULL
-              AND c.deleted_at IS NULL'
+              AND cat.deleted_at IS NULL'
             . $whereDate
         );
 
@@ -141,11 +135,9 @@ class DashboardModel
              JOIN status_res sres ON sres.id = sr.id_status_res
              JOIN chambres ch ON ch.id = r.id_chambre
              JOIN categories cat ON cat.id = ch.id_categorie
-             JOIN clients c ON c.id = r.id_client
             WHERE sres.nom = "en attente"
               AND ch.deleted_at IS NULL
               AND cat.deleted_at IS NULL
-              AND c.deleted_at IS NULL
         ');
 
         return (int) $stmt->fetchColumn();

@@ -27,10 +27,12 @@ $sidebarRole = (string) ($sidebarUser['role'] ?? '');
                 <li><a href="/chambres">Gestion des chambres</a></li>
                 <li><a href="/reservations">Toutes les réservations</a></li>
                 <li><a href="/admin/journal">Journal d’audit</a></li>
+                <li><a href="/corbeille">Corbeille</a></li>
             <?php elseif ($sidebarRole === 'receptioniste'): ?>
                 <li><a href="/chambres">Liste des chambres</a></li>
                 <li><a href="/reservations">Réservations</a></li>
                 <li><a href="/clients">Clients</a></li>
+                <li><a href="/corbeille">Corbeille</a></li>
             <?php elseif ($sidebarRole === 'client'): ?>
                 <li><a href="/">Accueil / Chambres disponibles</a></li>
                 <li><a href="/mes-reservations">Mes réservations</a></li>

@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\models\UserModel;
+use app\models\ClientModel;
 use app\models\AuditLogModel;
 use app\utils\Authorization;
 use app\utils\PasswordPolicy;
@@ -247,16 +248,19 @@ class UserController
         }
 
         try {
-            $deleted = $this->modele->delete($id);
+            $isClient = (string) ($existing['role'] ?? '') === 'client';
+            $deleted = $isClient
+                ? $this->modele->softDeleteClient($id)
+                : $this->modele->softDeleteUser($id);
             if ($deleted) {
                 $actorId = (string) ($_SESSION['user']['id'] ?? 0);
                 $this->auditLogModel->addAudit(
-                    'suppression definitive',
-                    'users',
+                    'suppression logique',
+                    $isClient ? 'clients' : 'users',
                     (string) $id,
                     $actorId,
                     'Utilisateur actif: ' . (string) ($existing['email'] ?? ''),
-                    'Utilisateur supprimé définitivement'
+                    'Élément placé dans la corbeille'
                 );
             }
             Flight::redirect('/users?message=supprime');
@@ -266,6 +270,41 @@ class UserController
                 'users' => $users,
                 'error' => 'Suppression impossible : cet utilisateur est lié à un profil client ou à des réservations.',
             ]);
+        }
+    }
+
+    public function forceDestroy(int $id): void
+    {
+        if (!$this->requireAdmin()) return;
+        if ((int) ($_SESSION['user']['id'] ?? 0) === $id) {
+            Flight::redirect('/users?error=force_suppression');
+            return;
+        }
+
+        $existing = $this->modele->findById($id);
+        if ($existing === null) {
+            Flight::redirect('/users?error=force_suppression');
+            return;
+        }
+
+        try {
+            if ((string) ($existing['role'] ?? '') === 'client') {
+                $clientId = $this->modele->clientIdForUser($id);
+                $deleted = $clientId !== null && (new ClientModel())->forceDelete($clientId);
+            } else {
+                $deleted = $this->modele->delete($id);
+            }
+            if ($deleted) {
+                $this->auditLogModel->addAudit(
+                    'suppression definitive', 'users', (string) $id,
+                    (string) ($_SESSION['user']['id'] ?? 0),
+                    'Utilisateur: ' . (string) ($existing['email'] ?? ''),
+                    'Utilisateur supprimé définitivement'
+                );
+            }
+            Flight::redirect('/users?' . ($deleted ? 'message=supprime_definitif' : 'error=force_suppression'));
+        } catch (PDOException $e) {
+            Flight::redirect('/users?error=force_suppression');
         }
     }
 }

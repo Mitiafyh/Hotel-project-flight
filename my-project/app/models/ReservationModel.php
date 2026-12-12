@@ -207,13 +207,16 @@ class ReservationModel
     {
         $sql = '
             SELECT rl.*, ch.numero AS chambre_numero, cat.nom AS categorie_nom,
-                   c.id AS client_id, u.nom AS client_nom, u.prenom AS client_prenom, u.email AS client_email,
+                   c.id AS client_id,
+                   COALESCE(u.nom, \'Client supprimé\') AS client_nom,
+                   COALESCE(u.prenom, \'\') AS client_prenom,
+                   COALESCE(u.email, \'\') AS client_email,
                    r.id AS reservation_id, sres.nom AS statut
             FROM reservation_ligne rl
             JOIN chambres ch ON ch.id = rl.id_chambre
             JOIN categories cat ON cat.id = ch.id_categorie
-            JOIN clients c ON c.id = rl.id_client
-            JOIN users u ON u.id = c.id_user
+            LEFT JOIN clients c ON c.id = rl.id_client
+            LEFT JOIN users u ON u.id = c.id_user
             LEFT JOIN reservations r ON r.id = rl.id_reservation
             LEFT JOIN status_reservations sr ON sr.id_reservation = r.id AND sr.date_fin IS NULL
             LEFT JOIN status_res sres ON sres.id = sr.id_status_res
@@ -249,7 +252,7 @@ class ReservationModel
 
         return [
             'groupe_id' => $groupId,
-            'client_id' => (int) $lines[0]['client_id'],
+            'client_id' => $lines[0]['client_id'] === null ? null : (int) $lines[0]['client_id'],
             'client_nom' => (string) $lines[0]['client_nom'],
             'client_prenom' => (string) $lines[0]['client_prenom'],
             'client_email' => (string) $lines[0]['client_email'],
@@ -493,20 +496,19 @@ class ReservationModel
                 rl.groupe_id,
                 cat.nom AS categorie_nom,
                 c.id AS client_id,
-                u.nom AS client_nom,
-                u.prenom AS client_prenom,
+                COALESCE(u.nom, \'Client supprimé\') AS client_nom,
+                COALESCE(u.prenom, \'\') AS client_prenom,
                 sres.nom AS statut
             FROM reservations r
             INNER JOIN chambres ch ON ch.id = r.id_chambre
             INNER JOIN categories cat ON cat.id = ch.id_categorie
             LEFT JOIN reservation_ligne rl ON rl.id_reservation = r.id
-            INNER JOIN clients c ON c.id = r.id_client
-            INNER JOIN users u ON u.id = c.id_user
+            LEFT JOIN clients c ON c.id = r.id_client
+            LEFT JOIN users u ON u.id = c.id_user
                         INNER JOIN status_reservations sr ON sr.id_reservation = r.id AND sr.date_fin IS NULL
                         INNER JOIN status_res sres ON sres.id = sr.id_status_res
                         WHERE ch.deleted_at IS NULL
                             AND cat.deleted_at IS NULL
-                            AND c.deleted_at IS NULL
             ORDER BY r.date_debut DESC, r.id DESC
         ');
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -527,7 +529,7 @@ class ReservationModel
         $columns = [
             'date' => 'r.date_debut',
             'chambre' => 'ch.numero',
-            'client' => 'u.nom',
+            'client' => "COALESCE(u.nom, 'Client supprimé')",
             'statut' => 'sres.nom',
             'montant' => '(julianday(r.date_fin) - julianday(r.date_debut)) * ch.prix',
         ];
@@ -539,8 +541,8 @@ class ReservationModel
             FROM reservations r
             JOIN chambres ch ON ch.id = r.id_chambre
             JOIN categories cat ON cat.id = ch.id_categorie
-            JOIN clients c ON c.id = r.id_client
-            JOIN users u ON u.id = c.id_user
+            LEFT JOIN clients c ON c.id = r.id_client
+            LEFT JOIN users u ON u.id = c.id_user
             LEFT JOIN reservation_ligne rl ON rl.id_reservation = r.id
             JOIN status_reservations sr ON sr.id_reservation = r.id AND sr.date_fin IS NULL
             JOIN status_res sres ON sres.id = sr.id_status_res
@@ -550,14 +552,15 @@ class ReservationModel
 
         $conditions[] = 'ch.deleted_at IS NULL';
         $conditions[] = 'cat.deleted_at IS NULL';
-        $conditions[] = 'c.deleted_at IS NULL';
 
         if ($search !== '') {
-            $conditions[] = '(u.nom LIKE :nom OR u.prenom LIKE :prenom OR ch.numero LIKE :numero)';
+            $conditions[] = '(u.nom LIKE :nom OR u.prenom LIKE :prenom OR ch.numero LIKE :numero OR (r.id_client IS NULL AND :deleted_client LIKE :deleted_client_search))';
             $pattern = '%' . $search . '%';
             $params[':nom'] = $pattern;
             $params[':prenom'] = $pattern;
             $params[':numero'] = $pattern;
+            $params[':deleted_client'] = 'Client supprimé';
+            $params[':deleted_client_search'] = $pattern;
         }
         if ($status !== '') {
             $conditions[] = 'sres.nom = :status';
@@ -574,7 +577,8 @@ class ReservationModel
                 'SELECT r.id, r.id_chambre, r.date_debut, r.date_fin, rl.groupe_id,
                     ch.numero AS chambre_numero, COALESCE(rl.prix_unitaire, ch.prix) AS chambre_prix,
                     cat.nom AS categorie_nom, c.id AS client_id,
-                    u.nom AS client_nom, u.prenom AS client_prenom, sres.nom AS statut'
+                    COALESCE(u.nom, \'Client supprimé\') AS client_nom,
+                    COALESCE(u.prenom, \'\') AS client_prenom, sres.nom AS statut'
             . $from . $where
             . " ORDER BY $order $direction, r.id DESC LIMIT :limit OFFSET :offset"
         );

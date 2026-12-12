@@ -49,7 +49,10 @@
                                 <td>
                                     <?php
                                     $auditUserName = trim((string) (($log['prenom'] ?? '') . ' ' . ($log['nom'] ?? '')));
-                                    echo htmlspecialchars($auditUserName !== '' ? $auditUserName . ' (' . (string) ($log['email'] ?? '') . ')' : (string) ($log['user_id'] ?? ''));
+                                    $auditUserLabel = $auditUserName !== ''
+                                        ? $auditUserName . ' (' . (string) ($log['email'] ?? '') . ')'
+                                        : (($log['user_id'] ?? null) === null ? 'Utilisateur supprimé' : (string) $log['user_id']);
+                                    echo htmlspecialchars($auditUserLabel);
                                     ?>
                                 </td>
                                 <td><?= htmlspecialchars((string) ($log['action'] ?? '')) ?></td>

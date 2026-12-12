@@ -43,6 +43,7 @@ class ChambreController
             'sort' => $sort,
             'dir' => $dir,
             'categories' => $categories,
+            'isAdmin' => (string) (Authorization::currentUser()['role'] ?? '') === 'admin',
         ]);
     }
 

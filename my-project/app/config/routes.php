@@ -60,6 +60,7 @@ $router->group('', function (Router $router) use ($app) {
 	$router->get('/users/@id:[0-9]+/edit', [UserController::class, 'edit']);
 	$router->post('/users/@id:[0-9]+/update', [UserController::class, 'update']);
 	$router->post('/users/@id:[0-9]+/delete', [UserController::class, 'destroy']);
+	$router->post('/users/@id:[0-9]+/force-delete', [UserController::class, 'forceDestroy']);
 
 
 	$router->get('/clients', [ClientController::class, 'index']);
@@ -96,5 +97,10 @@ $router->group('', function (Router $router) use ($app) {
 
 	$router->get('/verify-email', [AuthController::class, 'verifyEmail']);
 	$router->post('/resend-verification', [AuthController::class, 'resendVerification']);
+
+	$router->get('/corbeille', [AdminDashboardController::class, 'trash']);
+	$router->post('/corbeille/@type:[a-z]+/@id:[0-9]+/restaurer', [AdminDashboardController::class, 'restoreTrashItem']);
+	$router->post('/corbeille/@type:[a-z]+/@id:[0-9]+/supprimer-definitivement', [AdminDashboardController::class, 'forceDeleteTrashItem']);
+
 
 }, [SecurityHeadersMiddleware::class]);

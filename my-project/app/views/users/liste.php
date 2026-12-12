@@ -14,7 +14,7 @@
 
     <p>
         <a href="/users/create">+ Nouvel utilisateur</a> |
-        <a href="/chambres">Chambres</a>
+        <a href="/corbeille?type=users">Corbeille des utilisateurs</a>
     </p>
 
     <?php if (!empty($error)): ?>
@@ -36,6 +36,9 @@
                     <a class="button-link button-secondary" href="/users/<?= (int) $u['id'] ?>/edit">Modifier</a>
                     <form action="/users/<?= (int) $u['id'] ?>/delete" method="POST" data-confirm="Supprimer cet utilisateur ?" onsubmit="return confirm('Voulez-vous vraiment supprimer cet utilisateur ?');">
                         <button class="button-danger" type="submit">Supprimer</button>
+                    </form>
+                    <form action="/users/<?= (int) $u['id'] ?>/force-delete" method="POST" data-confirm="Cette suppression est définitive. L’historique des réservations sera conservé.">
+                        <button class="button-danger" type="submit">Supprimer définitivement</button>
                     </form>
                 </div>
             </article>

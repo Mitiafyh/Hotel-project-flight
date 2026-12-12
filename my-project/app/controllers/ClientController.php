@@ -42,6 +42,7 @@ class ClientController
             'q' => $search,
             'sort' => $sort,
             'dir' => $direction,
+            'isAdmin' => (string) (Authorization::currentUser()['role'] ?? '') === 'admin',
         ]);
     }
 

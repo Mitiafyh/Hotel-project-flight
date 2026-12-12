@@ -51,6 +51,7 @@ class UserModel
             FROM users u
             INNER JOIN roles r ON r.id = u.id_role
             LEFT JOIN clients c ON c.id_user = u.id
+            WHERE u.deleted_at IS NULL AND (c.id IS NULL OR c.deleted_at IS NULL)
             ORDER BY u.id DESC
         ';
         $stmt = $this->pdo->prepare($sql);
@@ -74,7 +75,7 @@ class UserModel
             FROM users u
             INNER JOIN roles r ON r.id = u.id_role
             LEFT JOIN clients c ON c.id_user = u.id
-            WHERE u.id = ?
+            WHERE u.id = ? AND u.deleted_at IS NULL AND (c.id IS NULL OR c.deleted_at IS NULL)
             LIMIT 1
         ';
         $stmt = $this->pdo->prepare($sql);
@@ -98,7 +99,9 @@ class UserModel
                 r.role
             FROM users u
             INNER JOIN roles r ON r.id = u.id_role
-            WHERE u.email = ?
+            LEFT JOIN clients c ON c.id_user = u.id
+            WHERE u.email = ? AND u.deleted_at IS NULL
+              AND (c.id IS NULL OR c.deleted_at IS NULL)
             LIMIT 1
         ';
         $stmt = $this->pdo->prepare($sql);
@@ -338,10 +341,50 @@ class UserModel
 
     public function delete(int $id): bool
     {
-        $stmt = $this->pdo->prepare('DELETE FROM users WHERE id = ?');
-        $stmt->execute([$id]);
+        $this->pdo->beginTransaction();
+        try {
+            $stmtClient = $this->pdo->prepare('SELECT id FROM clients WHERE id_user = ? LIMIT 1');
+            $stmtClient->execute([$id]);
+            $clientId = $stmtClient->fetchColumn();
+            if ($clientId !== false) {
+                $this->pdo->prepare('DELETE FROM reservation_ligne WHERE id_client = ? AND id_reservation IS NULL')
+                    ->execute([(int) $clientId]);
+            }
 
+            $stmt = $this->pdo->prepare('DELETE FROM users WHERE id = ?');
+            $stmt->execute([$id]);
+            $deleted = $stmt->rowCount() > 0;
+            $this->pdo->commit();
+            return $deleted;
+        } catch (\Throwable $e) {
+            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    /** Soft-delete a client profile while keeping its account available for trash restore. */
+    public function softDeleteClient(int $userId): bool
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE clients SET deleted_at = CURRENT_TIMESTAMP WHERE id_user = :user_id AND deleted_at IS NULL'
+        );
+        $stmt->execute([':user_id' => $userId]);
         return $stmt->rowCount() > 0;
+    }
+
+    public function softDeleteUser(int $id): bool
+    {
+        $stmt = $this->pdo->prepare('UPDATE users SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL');
+        $stmt->execute([$id]);
+        return $stmt->rowCount() === 1;
+    }
+
+    public function clientIdForUser(int $userId): ?int
+    {
+        $stmt = $this->pdo->prepare('SELECT id FROM clients WHERE id_user = ? LIMIT 1');
+        $stmt->execute([$userId]);
+        $id = $stmt->fetchColumn();
+        return $id === false ? null : (int) $id;
     }
 
     public function updateProfileName(int $id, string $nom): bool
