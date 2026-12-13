@@ -578,6 +578,31 @@ p[style*="color: red"] {
     color: #7d5216;
 }
 
+.network-status {
+    position: fixed;
+    z-index: 1001;
+    right: 20px;
+    bottom: 20px;
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    max-width: min(460px, calc(100vw - 32px));
+    padding: 13px 15px;
+    border: 1px solid #b84a3b;
+    border-left: 4px solid var(--danger);
+    border-radius: 7px;
+    color: #792e27;
+    background: #fff5f2;
+    box-shadow: var(--shadow);
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.network-status-icon {
+    flex: 0 0 auto;
+    font-size: 18px;
+}
+
 .chart-panel {
     padding: 22px;
 }

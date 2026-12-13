@@ -59,6 +59,11 @@ if (isset($errors[$queryError])) {
     <?php endforeach; ?>
 </div>
 
+<div id="network-status" class="network-status" role="alert" aria-live="assertive" hidden>
+    <span class="network-status-icon" aria-hidden="true">⚠</span>
+    <span>Connexion Internet perdue. Votre demande n’a pas été envoyée. Vérifiez votre réseau puis réessayez.</span>
+</div>
+
 <div id="loading-overlay" class="loading-overlay" aria-hidden="true">
     <div class="loading-box" role="status">
         <span class="loading-spinner" aria-hidden="true"></span>
@@ -71,6 +76,22 @@ if (isset($errors[$queryError])) {
     const initUiBehavior = () => {
         const container = document.getElementById('toast-container');
         const overlay = document.getElementById('loading-overlay');
+        const networkStatus = document.getElementById('network-status');
+
+        const showNetworkError = () => {
+            if (networkStatus) networkStatus.hidden = false;
+            if (overlay) {
+                overlay.classList.remove('is-visible');
+                overlay.setAttribute('aria-hidden', 'true');
+            }
+        };
+        const hideNetworkError = () => {
+            if (networkStatus) networkStatus.hidden = true;
+        };
+
+        window.addEventListener('offline', showNetworkError);
+        window.addEventListener('online', hideNetworkError);
+        if (!navigator.onLine) showNetworkError();
 
         if (container) {
             container.querySelectorAll('.toast').forEach((toast, index) => {
@@ -85,6 +106,12 @@ if (isset($errors[$queryError])) {
 
         document.querySelectorAll('form').forEach((form) => {
             form.addEventListener('submit', (event) => {
+                if (!navigator.onLine) {
+                    event.preventDefault();
+                    showNetworkError();
+                    return;
+                }
+
                 if (form.dataset.loading === 'done') {
                     event.preventDefault();
                     return;
