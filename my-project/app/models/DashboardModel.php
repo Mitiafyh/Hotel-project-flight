@@ -40,6 +40,32 @@ class DashboardModel
         return (int) $stmt->fetchColumn();
     }
 
+    /**
+     * Nombre de chambres réservables à cet instant.
+     * Une chambre en maintenance, non disponible ou occupée n'entre pas dans le stock.
+     */
+    public function countAvailableRooms(): int
+    {
+        $now = date('Y-m-d H:i:s');
+        $stmt = $this->pdo->prepare('
+            SELECT COUNT(*)
+            FROM chambres ch
+            WHERE ch.deleted_at IS NULL
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM chambres_status cs
+                   JOIN status s ON s.id = cs.id_status
+                  WHERE cs.id_chambre = ch.id
+                    AND s.nom IN ("occupée", "non disponible", "en maintenance")
+                    AND cs.date_debut <= :now
+                    AND (cs.date_fin IS NULL OR cs.date_fin >= :now)
+              )
+        ');
+        $stmt->execute([':now' => $now]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
     public function reservationCountsByMonth(string $startDate, string $endDateExclusive): array
     {
         $stmt = $this->pdo->prepare('

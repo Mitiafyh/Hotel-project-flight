@@ -557,6 +557,12 @@ p[style*="color: red"] {
     font-size: 13px;
 }
 
+.metric-alert {
+    margin: -3px 0 10px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
 .chart-panel {
     padding: 22px;
 }

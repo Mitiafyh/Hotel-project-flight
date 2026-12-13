@@ -49,6 +49,17 @@
                 <strong class="metric-value"><?= (int) $unavailableRooms ?></strong>
                 <a href="/chambres">Gérer les chambres</a>
             </article>
+
+            <article class="metric-card <?= $isLowStock ? 'metric-warning' : '' ?>">
+                <span class="metric-label">Stock de chambres disponibles</span>
+                <strong class="metric-value"><?= (int) $availableRooms ?></strong>
+                <?php if ($isLowStock): ?>
+                    <p class="metric-alert">Alerte : stock bas (seuil : <?= (int) $lowStockThreshold ?>).</p>
+                <?php else: ?>
+                    <p class="metric-alert">Seuil d’alerte : <?= (int) $lowStockThreshold ?>.</p>
+                <?php endif; ?>
+                <a href="/chambres">Voir les chambres</a>
+            </article>
         </section>
 
         <section class="chart-panel">
@@ -70,6 +81,8 @@
                         <option value="week" <?= $revenuePeriod === 'week' ? 'selected' : '' ?>>Semaine</option>
                         <option value="month" <?= $revenuePeriod === 'month' ? 'selected' : '' ?>>Mois</option>
                     </select>
+                    <label for="low_stock_threshold">Seuil stock</label>
+                    <input id="low_stock_threshold" type="number" name="low_stock_threshold" min="0" max="10000" value="<?= (int) $lowStockThreshold ?>">
                     <button type="submit">Afficher</button>
                 </form>
             </div>
