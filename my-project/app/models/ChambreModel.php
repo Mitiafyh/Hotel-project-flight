@@ -39,7 +39,7 @@ class ChambreModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function searchPage(string $search, string $category, string $sort, string $direction, int $limit, int $page): array
+    public function searchPage(string $search, string $category, string $availability, string $sort, string $direction, int $limit, int $page): array
     {
         $columns = [
             'numero' => 'ch.numero',
@@ -66,6 +66,28 @@ class ChambreModel
         if ($category !== '') {
             $conditions[] = 'c.nom = :category';
             $params[':category'] = $category;
+        }
+        if ($availability === 'available') {
+            $conditions[] = 'NOT EXISTS (
+                SELECT 1 FROM chambres_status cs
+                 JOIN status s ON s.id = cs.id_status
+                WHERE cs.id_chambre = ch.id
+                  AND s.nom IN ("occupée", "non disponible", "en maintenance")
+                  AND cs.date_debut <= :availability_now
+                  AND (cs.date_fin IS NULL OR cs.date_fin >= :availability_now)
+            )';
+            $params[':availability_now'] = date('Y-m-d H:i:s');
+        } elseif ($availability !== '') {
+            $conditions[] = 'EXISTS (
+                SELECT 1 FROM chambres_status cs
+                 JOIN status s ON s.id = cs.id_status
+                WHERE cs.id_chambre = ch.id
+                  AND s.nom = :availability
+                  AND cs.date_debut <= :availability_now
+                  AND (cs.date_fin IS NULL OR cs.date_fin >= :availability_now)
+            )';
+            $params[':availability'] = $availability;
+            $params[':availability_now'] = date('Y-m-d H:i:s');
         }
 
         $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);

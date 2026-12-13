@@ -47,7 +47,7 @@ class AdminDashboardController
         $lowStockThreshold = $lowStockThreshold === false
             ? self::DEFAULT_LOW_STOCK_THRESHOLD
             : $lowStockThreshold;
-        $availableRooms = $this->modele->countAvailableRooms();
+        $lowStockAlert = $this->modele->lowStockAlert($lowStockThreshold);
 
         $today = new DateTimeImmutable('today');
         $defaultStart = $today->modify('-11 months')->modify('first day of this month');
@@ -84,9 +84,9 @@ class AdminDashboardController
             'registeredUsers' => $this->modele->countRegisteredUsers(),
             'maintenanceRooms' => $this->modele->countRoomsByStatus('en maintenance'),
             'unavailableRooms' => $this->modele->countRoomsByStatus('non disponible'),
-            'availableRooms' => $availableRooms,
+            'availableRooms' => $lowStockAlert['available_rooms'],
             'lowStockThreshold' => $lowStockThreshold,
-            'isLowStock' => $availableRooms <= $lowStockThreshold,
+            'isLowStock' => $lowStockAlert['is_low_stock'],
             'todayReservations' => $this->modele->countTodayReservations(),
             'totalRevenue' => $this->modele->totalReservationsRevenueByPeriod($revenuePeriod),
             'pendingReservations' => $this->modele->countPendingReservations(),

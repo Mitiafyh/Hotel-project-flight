@@ -44,11 +44,13 @@ class DashboardModel
      * Nombre de chambres réservables à cet instant.
      * Une chambre en maintenance, non disponible ou occupée n'entre pas dans le stock.
      */
-    public function countAvailableRooms(): int
+    public function lowStockAlert(int $threshold): array
     {
         $now = date('Y-m-d H:i:s');
         $stmt = $this->pdo->prepare('
-            SELECT COUNT(*)
+            SELECT
+                COUNT(*) AS available_rooms,
+                CASE WHEN COUNT(*) <= :threshold THEN 1 ELSE 0 END AS is_low_stock
             FROM chambres ch
             WHERE ch.deleted_at IS NULL
               AND NOT EXISTS (
@@ -61,9 +63,17 @@ class DashboardModel
                     AND (cs.date_fin IS NULL OR cs.date_fin >= :now)
               )
         ');
-        $stmt->execute([':now' => $now]);
+        $stmt->execute([
+            ':now' => $now,
+            ':threshold' => $threshold,
+        ]);
 
-        return (int) $stmt->fetchColumn();
+        $alert = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return [
+            'available_rooms' => (int) ($alert['available_rooms'] ?? 0),
+            'is_low_stock' => (bool) ($alert['is_low_stock'] ?? false),
+        ];
     }
 
     public function reservationCountsByMonth(string $startDate, string $endDateExclusive): array

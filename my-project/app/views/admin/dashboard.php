@@ -35,19 +35,19 @@
             <article class="metric-card metric-warning">
                 <span class="metric-label">Commandes en attente</span>
                 <strong class="metric-value"><?= (int) $pendingReservations ?></strong>
-                <a href="/reservations">Traiter les réservations</a>
+                <a href="/reservations?status=en%20attente">Traiter les réservations en attente</a>
             </article>
 
             <article class="metric-card metric-warning">
                 <span class="metric-label">Chambres en maintenance</span>
                 <strong class="metric-value"><?= (int) $maintenanceRooms ?></strong>
-                <a href="/chambres">Gérer les chambres</a>
+                <a href="/chambres?availability=en%20maintenance">Voir les chambres en maintenance</a>
             </article>
 
             <article class="metric-card metric-danger">
                 <span class="metric-label">Chambres non disponibles</span>
                 <strong class="metric-value"><?= (int) $unavailableRooms ?></strong>
-                <a href="/chambres">Gérer les chambres</a>
+                <a href="/chambres?availability=non%20disponible">Voir les chambres non disponibles</a>
             </article>
 
             <article class="metric-card <?= $isLowStock ? 'metric-warning' : '' ?>">
@@ -64,7 +64,7 @@
                         <span>Stock suffisant — seuil d’alerte : <?= (int) $lowStockThreshold ?>.</span>
                     </p>
                 <?php endif; ?>
-                <a href="/chambres">Voir les chambres</a>
+                <a href="/chambres?availability=available">Voir les chambres disponibles</a>
             </article>
         </section>
 

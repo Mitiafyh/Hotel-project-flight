@@ -27,10 +27,12 @@ class ChambreController
     {
         $query = Flight::request()->query;
         $q = trim((string) ($query->q ?? '')); $category = (string) ($query->category ?? '');
+        $availability = (string) ($query->availability ?? '');
+        if (!in_array($availability, ['', 'available', 'en maintenance', 'non disponible'], true)) $availability = '';
         $sort = (string) ($query->sort ?? 'numero'); $dir = strtoupper((string) ($query->dir ?? 'ASC')) === 'DESC' ? 'DESC' : 'ASC';
         $perPage = (int) ($query->per_page ?? 10);
         if (!in_array($perPage, [10, 25, 50], true)) $perPage = 10;
-        $result = $this->modele->searchPage($q, $category, $sort, $dir, $perPage, max(1, (int) ($query->page ?? 1)));
+        $result = $this->modele->searchPage($q, $category, $availability, $sort, $dir, $perPage, max(1, (int) ($query->page ?? 1)));
         $categories = $this->modele->findAllCategories();
         Flight::render('chambres/liste', [
             'chambres' => $this->reservationModel->addAvailabilityToRooms($result['rows']),
@@ -40,6 +42,7 @@ class ChambreController
             'perPage' => $perPage,
             'q' => $q,
             'category' => $category,
+            'availability' => $availability,
             'sort' => $sort,
             'dir' => $dir,
             'categories' => $categories,
