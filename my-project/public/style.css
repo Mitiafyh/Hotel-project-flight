@@ -603,6 +603,13 @@ p[style*="color: red"] {
     font-size: 18px;
 }
 
+.network-status button {
+    flex: 0 0 auto;
+    margin: 0 0 0 auto;
+    padding: 7px 10px;
+    white-space: nowrap;
+}
+
 .chart-panel {
     padding: 22px;
 }

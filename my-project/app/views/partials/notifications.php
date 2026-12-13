@@ -61,7 +61,8 @@ if (isset($errors[$queryError])) {
 
 <div id="network-status" class="network-status" role="alert" aria-live="assertive" hidden>
     <span class="network-status-icon" aria-hidden="true">⚠</span>
-    <span>Connexion Internet perdue. Votre demande n’a pas été envoyée. Vérifiez votre réseau puis réessayez.</span>
+    <span id="network-status-message">Connexion Internet perdue. Votre demande n’a pas été envoyée. Vérifiez votre réseau puis réessayez.</span>
+    <button id="network-retry" type="button" disabled>Réessayer</button>
 </div>
 
 <div id="loading-overlay" class="loading-overlay" aria-hidden="true">
@@ -77,16 +78,23 @@ if (isset($errors[$queryError])) {
         const container = document.getElementById('toast-container');
         const overlay = document.getElementById('loading-overlay');
         const networkStatus = document.getElementById('network-status');
+        const networkMessage = document.getElementById('network-status-message');
+        const retryButton = document.getElementById('network-retry');
+        let lastSubmittedForm = null;
 
         const showNetworkError = () => {
             if (networkStatus) networkStatus.hidden = false;
+            if (networkMessage) networkMessage.textContent = 'Connexion Internet perdue. Votre demande n’a pas été envoyée. Vérifiez votre réseau puis réessayez.';
+            if (retryButton) retryButton.disabled = true;
             if (overlay) {
                 overlay.classList.remove('is-visible');
                 overlay.setAttribute('aria-hidden', 'true');
             }
         };
-        const hideNetworkError = () => {
-            if (networkStatus) networkStatus.hidden = true;
+        const connectionRestored = () => {
+            if (!networkStatus || networkStatus.hidden) return;
+            if (networkMessage) networkMessage.textContent = 'Connexion rétablie. Vous pouvez envoyer à nouveau votre demande.';
+            if (retryButton) retryButton.disabled = false;
         };
         const draftKey = (form, index) => `hotel-form-draft:${location.pathname}:${form.getAttribute('action') || ''}:${form.id || index}`;
         const saveDraft = (form, index) => {
@@ -132,8 +140,17 @@ if (isset($errors[$queryError])) {
         };
 
         window.addEventListener('offline', showNetworkError);
-        window.addEventListener('online', hideNetworkError);
+        window.addEventListener('online', connectionRestored);
         if (!navigator.onLine) showNetworkError();
+        retryButton?.addEventListener('click', () => {
+            if (!navigator.onLine) return;
+            if (lastSubmittedForm) {
+                lastSubmittedForm.dataset.loading = '';
+                lastSubmittedForm.requestSubmit();
+                return;
+            }
+            window.location.reload();
+        });
 
         if (container) {
             container.querySelectorAll('.toast').forEach((toast, index) => {
@@ -152,6 +169,7 @@ if (isset($errors[$queryError])) {
             form.addEventListener('change', () => saveDraft(form, index));
             form.addEventListener('submit', (event) => {
                 saveDraft(form, index);
+                lastSubmittedForm = form;
                 if (!navigator.onLine) {
                     event.preventDefault();
                     showNetworkError();
