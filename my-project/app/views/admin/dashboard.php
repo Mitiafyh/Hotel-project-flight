@@ -54,9 +54,15 @@
                 <span class="metric-label">Stock de chambres disponibles</span>
                 <strong class="metric-value"><?= (int) $availableRooms ?></strong>
                 <?php if ($isLowStock): ?>
-                    <p class="metric-alert">Alerte : stock bas (seuil : <?= (int) $lowStockThreshold ?>).</p>
+                    <p class="metric-alert metric-alert-warning" role="alert">
+                        <span class="metric-alert-icon" aria-hidden="true">⚠</span>
+                        <span><strong>Stock bas</strong> : il reste <?= (int) $availableRooms ?> chambre(s), pour un seuil de <?= (int) $lowStockThreshold ?>.</span>
+                    </p>
                 <?php else: ?>
-                    <p class="metric-alert">Seuil d’alerte : <?= (int) $lowStockThreshold ?>.</p>
+                    <p class="metric-alert">
+                        <span class="metric-alert-icon" aria-hidden="true">✓</span>
+                        <span>Stock suffisant — seuil d’alerte : <?= (int) $lowStockThreshold ?>.</span>
+                    </p>
                 <?php endif; ?>
                 <a href="/chambres">Voir les chambres</a>
             </article>

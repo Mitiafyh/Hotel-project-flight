@@ -558,9 +558,24 @@ p[style*="color: red"] {
 }
 
 .metric-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
     margin: -3px 0 10px;
     color: var(--muted);
     font-size: 13px;
+    line-height: 1.4;
+}
+
+.metric-alert-icon {
+    flex: 0 0 auto;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.metric-alert-warning {
+    color: #7d5216;
 }
 
 .chart-panel {
