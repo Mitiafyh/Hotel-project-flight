@@ -478,6 +478,18 @@ img {
     background: rgb(255 255 255 / 10%);
 }
 
+.sidebar .language-switcher {
+    margin-top: 18px;
+    padding: 12px;
+    border-color: rgb(255 255 255 / 20%);
+    background: transparent;
+    box-shadow: none;
+}
+
+.sidebar .language-switcher label {
+    color: #fff;
+}
+
 .layout {
     display: block;
 }

@@ -3,17 +3,17 @@ $items = is_array($items ?? null) ? $items : [];
 $selectedType = (string) ($selectedType ?? 'all');
 
 $typeLabels = [
-    'chambres' => 'Chambre',
-    'clients' => 'Client',
-    'users' => 'Utilisateur',
+    'chambres' => \app\utils\Translator::trans('trash.rooms'),
+    'clients' => \app\utils\Translator::trans('trash.clients'),
+    'users' => \app\utils\Translator::trans('trash.users'),
 ];
 ?>
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= htmlspecialchars(\app\utils\Translator::currentLang(), ENT_QUOTES, 'UTF-8') ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Corbeille — Administration</title>
+    <title><?= \app\utils\Translator::trans('trash.title') ?></title>
     <link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
@@ -21,25 +21,25 @@ $typeLabels = [
     <?php include __DIR__ . '/../partials/notifications.php'; ?>
 
     <main class="content">
-        <h1>Corbeille</h1>
+        <h1><?= \app\utils\Translator::trans('trash.title') ?></h1>
 
         <nav aria-label="Filtre de la corbeille">
-            <a href="/corbeille?type=all"<?= $selectedType === 'all' ? ' aria-current="page"' : '' ?>>Tous</a> |
-            <a href="/corbeille?type=chambres"<?= $selectedType === 'chambres' ? ' aria-current="page"' : '' ?>>Chambres</a> |
-            <a href="/corbeille?type=clients"<?= $selectedType === 'clients' ? ' aria-current="page"' : '' ?>>Clients</a> |
-            <a href="/corbeille?type=users"<?= $selectedType === 'users' ? ' aria-current="page"' : '' ?>>Utilisateurs</a>
+            <a href="/corbeille?type=all"<?= $selectedType === 'all' ? ' aria-current="page"' : '' ?>><?= \app\utils\Translator::trans('trash.all') ?></a> |
+            <a href="/corbeille?type=chambres"<?= $selectedType === 'chambres' ? ' aria-current="page"' : '' ?>><?= \app\utils\Translator::trans('trash.rooms') ?></a> |
+            <a href="/corbeille?type=clients"<?= $selectedType === 'clients' ? ' aria-current="page"' : '' ?>><?= \app\utils\Translator::trans('trash.clients') ?></a> |
+            <a href="/corbeille?type=users"<?= $selectedType === 'users' ? ' aria-current="page"' : '' ?>><?= \app\utils\Translator::trans('trash.users') ?></a>
         </nav>
 
         <?php if (empty($items)): ?>
-            <p>Aucun élément dans la corbeille.</p>
+            <p><?= \app\utils\Translator::trans('trash.empty') ?></p>
         <?php else: ?>
             <table border="1" cellpadding="6" cellspacing="0">
                 <thead>
                     <tr>
-                        <th>Type</th>
-                        <th>Élément</th>
-                        <th>Supprimé le</th>
-                        <th>Actions</th>
+                        <th><?= \app\utils\Translator::trans('trash.type') ?></th>
+                        <th><?= \app\utils\Translator::trans('trash.item') ?></th>
+                        <th><?= \app\utils\Translator::trans('trash.deleted_at') ?></th>
+                        <th><?= \app\utils\Translator::trans('trash.actions') ?></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -55,12 +55,12 @@ $typeLabels = [
                             <td>
                                 <form action="/corbeille/<?= rawurlencode($entityType) ?>/<?= (int) $item['id'] ?>/restaurer" method="POST">
                                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8') ?>">
-                                    <button type="submit">Restaurer</button>
+                                    <button type="submit"><?= \app\utils\Translator::trans('common.restore') ?></button>
                                 </form>
                                 <?php if (!empty($isAdmin)): ?>
                                     <form action="/corbeille/<?= rawurlencode($entityType) ?>/<?= (int) $item['id'] ?>/supprimer-definitivement" method="POST" onsubmit="return confirm('Cette suppression est définitive. Continuer ?');">
                                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8') ?>">
-                                        <button class="button-danger" type="submit">Supprimer définitivement</button>
+                                        <button class="button-danger" type="submit"><?= \app\utils\Translator::trans('common.delete_forever') ?></button>
                                     </form>
                                 <?php endif; ?>
                             </td>

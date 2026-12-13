@@ -1,15 +1,16 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= htmlspecialchars(\app\utils\Translator::currentLang(), ENT_QUOTES, 'UTF-8') ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Connexion</title>
+    <title><?= \app\utils\Translator::trans('auth.login') ?></title>
     <link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
+    <?php include __DIR__ . '/../partials/language_switcher.php'; ?>
     <?php include __DIR__ . '/../partials/notifications.php'; ?>
 
-    <h1>Connexion</h1>
+    <h1><?= \app\utils\Translator::trans('auth.login') ?></h1>
 
     <?php if (!empty($error)): ?>
         <p style="color: red;"><?= htmlspecialchars((string) $error) ?></p>
@@ -21,13 +22,13 @@
     <form action="/login" method="POST">
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($csrfToken ?? '')) ?>">
         <input type="hidden" name="redirect" value="<?= htmlspecialchars((string) ($redirect ?? '')) ?>">
-        <label for="email">Email :</label>
+        <label for="email"><?= \app\utils\Translator::trans('auth.email') ?> :</label>
         <input type="email" name="email" id="email" value="<?= htmlspecialchars((string) ($email ?? '')) ?>" required><br>
 
-        <label for="password">Mot de passe :</label>
+        <label for="password"><?= \app\utils\Translator::trans('auth.password') ?> :</label>
         <input type="password" name="password" id="password" required><br>
 
-        <button type="submit">Se connecter</button>
+        <button type="submit"><?= \app\utils\Translator::trans('auth.submit_login') ?></button>
     </form>
 
     <p><a href="/register">Créer un compte</a> | <a href="/forgot-password">Mot de passe oublié ?</a></p>

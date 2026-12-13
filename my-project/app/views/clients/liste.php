@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= htmlspecialchars(\app\utils\Translator::currentLang(), ENT_QUOTES, 'UTF-8') ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestion des clients</title>
+    <title><?= htmlspecialchars(\app\utils\Translator::trans('clients.title'), ENT_QUOTES, 'UTF-8') ?></title>
     <link rel="stylesheet" href="/style.css?v=4">
 </head>
 <body>
@@ -13,11 +13,11 @@
         <?php include __DIR__ . '/../partials/sidebar.php'; ?>
 
         <main class="content">
-            <h1>Gestion des clients</h1>
+            <h1><?= \app\utils\Translator::trans('clients.title') ?></h1>
 
             <?php if (($_GET['error'] ?? '') === 'suppression'): ?><p role="alert">Suppression impossible : ce client possède des réservations.</p><?php endif; ?>
 
-            <p><a href="/clients/create">+ Nouveau client</a></p>
+            <p><a href="/clients/create"><?= \app\utils\Translator::trans('clients.new') ?></a></p>
 
             <form method="get" action="/clients" class="list-toolbar">
                 <label>Recherche <input type="search" name="q" value="<?= htmlspecialchars((string) ($q ?? '')) ?>" placeholder="Nom, email, téléphone"></label>
@@ -50,18 +50,18 @@
                         <div class="record-actions">
                             <a class="button-link button-secondary" href="/clients/<?= (int) $c['id'] ?>/edit">Modifier</a>
                             <form action="/clients/<?= (int) $c['id'] ?>/delete" method="POST" data-confirm="Supprimer ce client ?">
-                                <button class="button-danger" type="submit">Supprimer</button>
+                                <button class="button-danger" type="submit"><?= \app\utils\Translator::trans('common.delete') ?></button>
                             </form>
                             <?php if (!empty($isAdmin)): ?>
                                 <form action="/clients/<?= (int) $c['id'] ?>/force-delete" method="POST" data-confirm="Supprimer définitivement ce client et son compte ? L’historique des réservations sera conservé.">
-                                    <button class="button-danger" type="submit">Supprimer définitivement</button>
+                                    <button class="button-danger" type="submit"><?= \app\utils\Translator::trans('common.delete_forever') ?></button>
                                 </form>
                             <?php endif; ?>
                         </div>
                     </article>
                 <?php endforeach; ?>
             </div>
-            <?php if (empty($clients)): ?><p role="status">Aucun client ne correspond à cette recherche.</p><?php endif; ?>
+            <?php if (empty($clients)): ?><p role="status"><?= \app\utils\Translator::trans('common.no_clients') ?></p><?php endif; ?>
             <?php $paginationPage = $page ?? 1; $paginationPages = $pages ?? 1; $paginationTotal = $total ?? 0; include __DIR__ . '/../partials/pagination.php'; ?>
         </main>
     </div>

@@ -7,6 +7,7 @@ use app\models\UserModel;
 use app\utils\PasswordPolicy;
 use Flight;
 use PDOException;
+use PDO;
 
 class AuthController
 {
@@ -70,7 +71,7 @@ class AuthController
         if ($user === null) {
             $this->userModel->recordFailedLogin($email, $ip);
             $this->auditLogModel->addAudit('connexion echoue', 'users', 'N/A', 'N/A', " email: $email from IP: $ip", "Connection failed");
-            
+
             Flight::render('auth/login', [
                 'error' => 'Email ou mot de passe incorrect.',
                 'email' => $email,
@@ -83,6 +84,21 @@ class AuthController
         $this->userModel->clearFailedLogins($email, $ip);
         session_regenerate_id(true);
         $_SESSION['user'] = $user;
+
+       $pdo = Flight::db();
+        $stmt = $pdo->prepare(
+            'SELECT langue, notifications_enabled FROM UserPreference WHERE id_user = :id_user LIMIT 1'
+        );
+        $stmt->execute([':id_user' => (int) $user['id']]);
+        $pref = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        $rawLang = is_array($pref) ? ($pref['langue'] ?? 'fr') : 'fr';
+        $rawNotif = is_array($pref) ? ($pref['notifications_enabled'] ?? 1) : 1;
+
+        $_SESSION['user_preferences'] = [
+            'langue' => in_array((string) $rawLang, ['fr', 'en'], true) ? (string) $rawLang : 'fr',
+            'notifications_enabled' => (int) $rawNotif,
+        ];
 
         if ($redirect !== null && $this->userModel->hasRole($user, 'client')) {
             $this->auditLogModel->addAudit('connexion reussie', 'users', (string) $user['id'], (string) $user['id'], " email: $email from IP: $ip", "Connection successful");

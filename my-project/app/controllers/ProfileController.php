@@ -246,4 +246,90 @@ class ProfileController
     {
         return !empty($_SESSION['csrf_token']) && hash_equals((string) $_SESSION['csrf_token'], $token);
     }
+
+    public function updatePreferences(): void
+{
+    $user = Authorization::currentUser();
+    if ($user === null) {
+        Flight::redirect('/login');
+        return;
+    }
+
+    $data = Flight::request()->data->getData();
+    if (!$this->isValidCsrfToken((string) ($data['csrf_token'] ?? ''))) {
+        Flight::halt(403, 'Requête invalide. Veuillez réessayer.');
+        return;
+    }
+
+    $allowedLangs = ['fr', 'en'];
+    $rawLang = (string) ($data['langue'] ?? 'fr');
+    $langue = in_array($rawLang, $allowedLangs, true) ? $rawLang : 'fr';
+    $notificationsEnabled = !empty($data['notifications_enabled']) ? 1 : 0;
+
+    $pdo = Flight::db();
+    $userId = (int) $user['id'];
+
+    $sql = <<<SQL
+        INSERT INTO UserPreference (id_user, langue, notifications_enabled, updated_at)
+        VALUES (:id_user, :langue, :notifications_enabled, CURRENT_TIMESTAMP)
+        ON CONFLICT(id_user) DO UPDATE SET
+            langue = excluded.langue,
+            notifications_enabled = excluded.notifications_enabled,
+            updated_at = CURRENT_TIMESTAMP
+    SQL;
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute([
+        ':id_user' => $userId,
+        ':langue' => $langue,
+        ':notifications_enabled' => $notificationsEnabled,
+    ]);
+
+    $_SESSION['user_preferences'] = [
+        'langue' => $langue,
+        'notifications_enabled' => $notificationsEnabled,
+    ];
+
+    $_SESSION['flash_success'] = \app\utils\Translator::trans('pref.saved', $langue);
+    Flight::redirect('/profil');
+}
+
+public function updateLanguage(): void
+{
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+
+    $data = Flight::request()->data->getData();
+    if (!$this->isValidCsrfToken((string) ($data['csrf_token'] ?? ''))) {
+        Flight::halt(403, 'Requête invalide. Veuillez réessayer.');
+        return;
+    }
+
+    $language = (string) ($data['langue'] ?? 'fr');
+    if (!in_array($language, ['fr', 'en'], true)) {
+        $language = 'fr';
+    }
+    $_SESSION['langue'] = $language;
+
+    $user = Authorization::currentUser();
+    if ($user !== null) {
+        $stmt = Flight::db()->prepare(
+            'INSERT INTO UserPreference (id_user, langue, updated_at)
+             VALUES (:id_user, :langue, CURRENT_TIMESTAMP)
+             ON CONFLICT(id_user) DO UPDATE SET langue = excluded.langue, updated_at = CURRENT_TIMESTAMP'
+        );
+        $stmt->execute([':id_user' => (int) $user['id'], ':langue' => $language]);
+        $_SESSION['user_preferences']['langue'] = $language;
+    }
+
+    $returnTo = (string) ($data['return_to'] ?? '/chambres');
+    $path = parse_url($returnTo, PHP_URL_PATH);
+    $query = parse_url($returnTo, PHP_URL_QUERY);
+    if (!is_string($path) || $path === '' || $path[0] !== '/' || str_starts_with($path, '//') || str_contains($path, '\\') || preg_match('/[\r\n]/', $returnTo)) {
+        $path = '/chambres';
+        $query = null;
+    }
+    Flight::redirect($path . (is_string($query) && $query !== '' ? '?' . $query : ''));
+}
 }

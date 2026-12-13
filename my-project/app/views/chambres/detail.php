@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= htmlspecialchars(\app\utils\Translator::currentLang(), ENT_QUOTES, 'UTF-8') ?>">
 
 <head>
     <meta charset="UTF-8">
@@ -28,9 +28,9 @@
     <h1>Chambre n° <?= htmlspecialchars((string) ($chambre['numero'] ?? '')) ?></h1>
 
     <p>
-        <a href="/chambres">Retour à la liste</a>
+        <a href="/chambres"><?= \app\utils\Translator::trans('common.back') ?></a>
         <?php if (!$isStaff && ($isClient || $isVisitor)): ?>
-            | <a href="<?= htmlspecialchars($reservationUrl) ?>">Réserver</a>
+            | <a href="<?= htmlspecialchars($reservationUrl) ?>"><?= \app\utils\Translator::trans('common.book') ?></a>
         <?php endif; ?>
         <?php if ($isStaff): ?>
             | <a href="/chambres/<?= $idChambre ?>/edit">Modifier</a>
@@ -44,20 +44,20 @@
     <?php endif; ?>
 
     <ul>
-        <li>Catégorie : <?= htmlspecialchars((string) ($chambre['categorie'] ?? $chambre['nom'] ?? '')) ?></li>
-        <li>Capacité : <?= (int) ($chambre['capacite'] ?? 0) ?> pers.</li>
-        <li>Cuisine : <?= !empty($chambre['cuisine']) ? 'Oui' : 'Non' ?></li>
-        <li>Prix : <?= number_format((float) ($chambre['prix'] ?? 0), 2, ',', ' ') ?></li>
+        <li><?= \app\utils\Translator::trans('rooms.category') ?> : <?= htmlspecialchars((string) ($chambre['categorie'] ?? $chambre['nom'] ?? '')) ?></li>
+        <li><?= \app\utils\Translator::trans('rooms.capacity') ?> : <?= (int) ($chambre['capacite'] ?? 0) ?> pers.</li>
+        <li><?= \app\utils\Translator::trans('rooms.kitchen') ?> : <?= \app\utils\Translator::trans(!empty($chambre['cuisine']) ? 'common.yes' : 'common.no') ?></li>
+        <li><?= \app\utils\Translator::trans('rooms.price') ?> : <?= number_format((float) ($chambre['prix'] ?? 0), 2, ',', ' ') ?></li>
         <li>
-            Disponibilité :
+            <?= \app\utils\Translator::trans('rooms.availability') ?> :
             <?php if (!empty($availability['disponible'])): ?>
-                Disponible actuellement
+                <?= \app\utils\Translator::trans('rooms.available') ?>
             <?php else: ?>
-                Indisponible actuellement.
+                <?= \app\utils\Translator::trans('rooms.unavailable') ?>.
                 <?php if (!empty($availability['prochaine_disponibilite'])): ?>
-                    Prochaine disponibilité : <?= htmlspecialchars((new DateTime((string) $availability['prochaine_disponibilite']))->format('d/m/Y')) ?>.
+                    <?= \app\utils\Translator::trans('rooms.next_date') ?><?= htmlspecialchars((new DateTime((string) $availability['prochaine_disponibilite']))->format('d/m/Y')) ?>.
                 <?php else: ?>
-                    Aucune prochaine disponibilité connue.
+                    <?= \app\utils\Translator::trans('rooms.unknown_date') ?>.
                 <?php endif; ?>
             <?php endif; ?>
         </li>
