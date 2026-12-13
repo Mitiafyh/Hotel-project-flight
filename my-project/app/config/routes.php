@@ -10,6 +10,7 @@ use app\controllers\ClientController;
 use app\controllers\AdminDashboardController;
 use app\controllers\ProfileController;
 use app\middlewares\SecurityHeadersMiddleware;
+use app\middlewares\IdempotencyMiddleware;
 use flight\Engine;
 use flight\net\Router;
 
@@ -87,4 +88,4 @@ $router->group('', function (Router $router) use ($app) {
 	$router->get('/admin/journal', [AdminDashboardController::class, 'auditLogs']);
 	$router->get('/admin/audit-logs', [AdminDashboardController::class, 'auditLogs']);
 
-}, [SecurityHeadersMiddleware::class]);
+}, [SecurityHeadersMiddleware::class, IdempotencyMiddleware::class]);

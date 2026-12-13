@@ -113,6 +113,20 @@ if (isset($errors[$queryError])) {
             if (retryButton) retryButton.disabled = false;
         };
         const draftKey = (form, index) => `hotel-form-draft:${location.pathname}:${form.getAttribute('action') || ''}:${form.id || index}`;
+        const ensureIdempotencyKey = (form) => {
+            if (String(form.method || 'get').toLowerCase() !== 'post') return;
+            if (form.querySelector('input[name="idempotency_key"]')) return;
+            const field = document.createElement('input');
+            field.type = 'hidden';
+            field.name = 'idempotency_key';
+            field.value = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+                ? crypto.randomUUID()
+                : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (character) => {
+                    const value = Math.floor(Math.random() * 16);
+                    return (character === 'x' ? value : (value & 0x3) | 0x8).toString(16);
+                });
+            form.appendChild(field);
+        };
         const saveDraft = (form, index) => {
             const values = {};
             Array.from(form.elements).forEach((field) => {
@@ -181,6 +195,7 @@ if (isset($errors[$queryError])) {
         }
 
         document.querySelectorAll('form').forEach((form, index) => {
+            ensureIdempotencyKey(form);
             restoreDraft(form, index);
             form.addEventListener('input', () => saveDraft(form, index));
             form.addEventListener('change', () => saveDraft(form, index));
