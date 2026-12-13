@@ -88,6 +88,48 @@ if (isset($errors[$queryError])) {
         const hideNetworkError = () => {
             if (networkStatus) networkStatus.hidden = true;
         };
+        const draftKey = (form, index) => `hotel-form-draft:${location.pathname}:${form.getAttribute('action') || ''}:${form.id || index}`;
+        const saveDraft = (form, index) => {
+            const values = {};
+            Array.from(form.elements).forEach((field) => {
+                if (!field.name || ['password', 'file', 'submit', 'button', 'reset'].includes(field.type) || field.name === 'csrf_token') return;
+                if (field.type === 'checkbox' || field.type === 'radio') {
+                    values[field.name] = values[field.name] || [];
+                    if (field.checked) values[field.name].push(field.value);
+                    return;
+                }
+                if (field.tagName === 'SELECT' && field.multiple) {
+                    values[field.name] = Array.from(field.selectedOptions).map((option) => option.value);
+                    return;
+                }
+                values[field.name] = field.value;
+            });
+            try {
+                sessionStorage.setItem(draftKey(form, index), JSON.stringify(values));
+            } catch (_) {
+                // Le formulaire reste utilisable si le stockage du navigateur est indisponible.
+            }
+        };
+        const restoreDraft = (form, index) => {
+            let values;
+            try {
+                values = JSON.parse(sessionStorage.getItem(draftKey(form, index)) || 'null');
+            } catch (_) {
+                values = null;
+            }
+            if (!values) return;
+            Array.from(form.elements).forEach((field) => {
+                if (!field.name || !(field.name in values) || ['password', 'file'].includes(field.type)) return;
+                const value = values[field.name];
+                if (field.type === 'checkbox' || field.type === 'radio') {
+                    field.checked = Array.isArray(value) && value.includes(field.value);
+                } else if (field.tagName === 'SELECT' && field.multiple) {
+                    Array.from(field.options).forEach((option) => { option.selected = Array.isArray(value) && value.includes(option.value); });
+                } else {
+                    field.value = value;
+                }
+            });
+        };
 
         window.addEventListener('offline', showNetworkError);
         window.addEventListener('online', hideNetworkError);
@@ -104,8 +146,12 @@ if (isset($errors[$queryError])) {
             });
         }
 
-        document.querySelectorAll('form').forEach((form) => {
+        document.querySelectorAll('form').forEach((form, index) => {
+            restoreDraft(form, index);
+            form.addEventListener('input', () => saveDraft(form, index));
+            form.addEventListener('change', () => saveDraft(form, index));
             form.addEventListener('submit', (event) => {
+                saveDraft(form, index);
                 if (!navigator.onLine) {
                     event.preventDefault();
                     showNetworkError();
