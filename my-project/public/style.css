@@ -610,6 +610,31 @@ p[style*="color: red"] {
     white-space: nowrap;
 }
 
+.connection-indicator {
+    position: fixed;
+    z-index: 1001;
+    top: 14px;
+    right: 18px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.connection-indicator-icon {
+    font-size: 13px;
+    line-height: 1;
+}
+
+.connection-indicator.is-online { color: #267342; }
+.connection-indicator.is-offline { color: #9f362b; }
+
 .chart-panel {
     padding: 22px;
 }

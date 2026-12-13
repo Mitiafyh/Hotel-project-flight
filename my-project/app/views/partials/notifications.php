@@ -65,6 +65,11 @@ if (isset($errors[$queryError])) {
     <button id="network-retry" type="button" disabled>Réessayer</button>
 </div>
 
+<div id="connection-indicator" class="connection-indicator" role="status" aria-live="polite">
+    <span class="connection-indicator-icon" aria-hidden="true">●</span>
+    <span id="connection-indicator-label">Vérification de la connexion…</span>
+</div>
+
 <div id="loading-overlay" class="loading-overlay" aria-hidden="true">
     <div class="loading-box" role="status">
         <span class="loading-spinner" aria-hidden="true"></span>
@@ -80,9 +85,19 @@ if (isset($errors[$queryError])) {
         const networkStatus = document.getElementById('network-status');
         const networkMessage = document.getElementById('network-status-message');
         const retryButton = document.getElementById('network-retry');
+        const connectionIndicator = document.getElementById('connection-indicator');
+        const connectionIndicatorLabel = document.getElementById('connection-indicator-label');
         let lastSubmittedForm = null;
 
+        const setConnectionState = (isOnline) => {
+            if (!connectionIndicator || !connectionIndicatorLabel) return;
+            connectionIndicator.classList.toggle('is-online', isOnline);
+            connectionIndicator.classList.toggle('is-offline', !isOnline);
+            connectionIndicatorLabel.textContent = isOnline ? 'En ligne' : 'Hors ligne';
+        };
+
         const showNetworkError = () => {
+            setConnectionState(false);
             if (networkStatus) networkStatus.hidden = false;
             if (networkMessage) networkMessage.textContent = 'Connexion Internet perdue. Votre demande n’a pas été envoyée. Vérifiez votre réseau puis réessayez.';
             if (retryButton) retryButton.disabled = true;
@@ -92,6 +107,7 @@ if (isset($errors[$queryError])) {
             }
         };
         const connectionRestored = () => {
+            setConnectionState(true);
             if (!networkStatus || networkStatus.hidden) return;
             if (networkMessage) networkMessage.textContent = 'Connexion rétablie. Vous pouvez envoyer à nouveau votre demande.';
             if (retryButton) retryButton.disabled = false;
@@ -142,6 +158,7 @@ if (isset($errors[$queryError])) {
         window.addEventListener('offline', showNetworkError);
         window.addEventListener('online', connectionRestored);
         if (!navigator.onLine) showNetworkError();
+        else setConnectionState(true);
         retryButton?.addEventListener('click', () => {
             if (!navigator.onLine) return;
             if (lastSubmittedForm) {
