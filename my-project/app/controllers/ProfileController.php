@@ -24,10 +24,49 @@ class ProfileController
             return;
         }
 
+        $stmt = Flight::db()->prepare(
+            'SELECT langue, notifications_enabled FROM UserPreference WHERE id_user = :id_user LIMIT 1'
+        );
+        $stmt->execute([':id_user' => (int) $user['id']]);
+        $preferences = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if (is_array($preferences)) {
+            $_SESSION['user_preferences'] = [
+                'langue' => in_array((string) ($preferences['langue'] ?? ''), ['fr', 'en'], true)
+                    ? (string) $preferences['langue']
+                    : 'fr',
+                'notifications_enabled' => (int) ($preferences['notifications_enabled'] ?? 1) === 1 ? 1 : 0,
+            ];
+        }
+
         Flight::render('client_espace/profil', [
             'user' => $user,
             'csrfToken' => $this->csrfToken(),
         ]);
+    }
+
+    public function showPreferences(): void
+    {
+        $user = Authorization::currentUser();
+        if ($user === null) {
+            Flight::redirect('/login');
+            return;
+        }
+
+        $stmt = Flight::db()->prepare(
+            'SELECT langue, notifications_enabled FROM UserPreference WHERE id_user = :id_user LIMIT 1'
+        );
+        $stmt->execute([':id_user' => (int) $user['id']]);
+        $preferences = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if (is_array($preferences)) {
+            $_SESSION['user_preferences'] = [
+                'langue' => in_array((string) ($preferences['langue'] ?? ''), ['fr', 'en'], true)
+                    ? (string) $preferences['langue']
+                    : 'fr',
+                'notifications_enabled' => (int) ($preferences['notifications_enabled'] ?? 1) === 1 ? 1 : 0,
+            ];
+        }
+
+        Flight::render('preferences/index', ['csrfToken' => $this->csrfToken()]);
     }
 
     public function updateIdentity(): void
@@ -264,7 +303,7 @@ class ProfileController
     $allowedLangs = ['fr', 'en'];
     $rawLang = (string) ($data['langue'] ?? 'fr');
     $langue = in_array($rawLang, $allowedLangs, true) ? $rawLang : 'fr';
-    $notificationsEnabled = !empty($data['notifications_enabled']) ? 1 : 0;
+    $notificationsEnabled = (string) ($data['notifications_enabled'] ?? '') === '1' ? 1 : 0;
 
     $pdo = Flight::db();
     $userId = (int) $user['id'];
@@ -291,7 +330,7 @@ class ProfileController
     ];
 
     $_SESSION['flash_success'] = \app\utils\Translator::trans('pref.saved', $langue);
-    Flight::redirect('/profil');
+    Flight::redirect((string) ($user['role'] ?? '') === 'client' ? '/profil' : '/preferences');
 }
 
 public function updateLanguage(): void

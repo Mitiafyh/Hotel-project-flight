@@ -54,6 +54,7 @@ $token = htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8');
                 <input type="checkbox" name="notifications_enabled" value="1"<?= $notifEnabled ? ' checked' : '' ?>>
                 <?= htmlspecialchars(Translator::trans('pref.notifications'), ENT_QUOTES, 'UTF-8') ?>
             </label>
+            <small><?= htmlspecialchars(Translator::trans('pref.notifications_help'), ENT_QUOTES, 'UTF-8') ?></small>
 
             <button type="submit"><?= htmlspecialchars(Translator::trans('pref.save'), ENT_QUOTES, 'UTF-8') ?></button>
         </form>

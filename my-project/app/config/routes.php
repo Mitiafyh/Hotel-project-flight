@@ -103,6 +103,8 @@ $router->group('', function (Router $router) use ($app) {
 	$router->post('/corbeille/@type:[a-z]+/@id:[0-9]+/supprimer-definitivement', [AdminDashboardController::class, 'forceDeleteTrashItem']);
 
 	$router->post('/profil/preferences', [ProfileController::class, 'updatePreferences']);
+	$router->get('/preferences', [ProfileController::class, 'showPreferences']);
+	$router->post('/preferences', [ProfileController::class, 'updatePreferences']);
 	$router->post('/langue', [ProfileController::class, 'updateLanguage']);
 
 }, [SecurityHeadersMiddleware::class]);

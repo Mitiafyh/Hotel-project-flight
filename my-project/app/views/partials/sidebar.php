@@ -38,8 +38,13 @@ $sidebarRole = (string) ($sidebarUser['role'] ?? '');
                 <li><a href="/"><?= htmlspecialchars(Translator::trans('nav.home'), ENT_QUOTES, 'UTF-8') ?></a></li>
                 <li><a href="/mes-reservations"><?= htmlspecialchars(Translator::trans('nav.my_reservations'), ENT_QUOTES, 'UTF-8') ?></a></li>
                 <li><a href="/profil"><?= htmlspecialchars(Translator::trans('nav.profile'), ENT_QUOTES, 'UTF-8') ?></a></li>
+                <li><a href="/preferences"><?= htmlspecialchars(Translator::trans('pref.title'), ENT_QUOTES, 'UTF-8') ?></a></li>
             <?php elseif ($sidebarRole === 'visiteur'): ?>
                 <li><a href="/chambres"><?= htmlspecialchars(Translator::trans('nav.rooms'), ENT_QUOTES, 'UTF-8') ?></a></li>
+            <?php endif; ?>
+
+            <?php if (in_array($sidebarRole, ['admin', 'receptioniste'], true)): ?>
+                <li><a href="/preferences"><?= htmlspecialchars(Translator::trans('pref.title'), ENT_QUOTES, 'UTF-8') ?></a></li>
             <?php endif; ?>
 
             <?php if ($sidebarUser !== null): ?>

@@ -4,6 +4,17 @@ use app\utils\Notifications;
 
 $notifications = Notifications::pull();
 
+if (!empty($_SESSION['flash_success'])) {
+    $notifications[] = ['type' => 'success', 'message' => (string) $_SESSION['flash_success']];
+    unset($_SESSION['flash_success']);
+}
+if (!empty($_SESSION['flash_error'])) {
+    $notifications[] = ['type' => 'error', 'message' => (string) $_SESSION['flash_error']];
+    unset($_SESSION['flash_error']);
+}
+
+$notificationsEnabled = (int) ($_SESSION['user_preferences']['notifications_enabled'] ?? 1) === 1;
+
 if (!empty($error)) {
     $notifications[] = ['type' => 'error', 'message' => (string) $error];
 }
@@ -42,6 +53,13 @@ if (isset($messages[$queryMessage])) {
 }
 if (isset($errors[$queryError])) {
     $notifications[] = ['type' => 'error', 'message' => $errors[$queryError]];
+}
+
+if (!$notificationsEnabled) {
+    $notifications = array_values(array_filter(
+        $notifications,
+        static fn (array $notification): bool => ($notification['type'] ?? '') !== 'success'
+    ));
 }
 ?>
 
