@@ -10,6 +10,7 @@ use app\controllers\ClientController;
 use app\controllers\AdminDashboardController;
 use app\controllers\ProfileController;
 use app\middlewares\SecurityHeadersMiddleware;
+use app\middlewares\IdempotencyMiddleware;
 use flight\Engine;
 use flight\net\Router;
 
@@ -107,4 +108,4 @@ $router->group('', function (Router $router) use ($app) {
 	$router->post('/preferences', [ProfileController::class, 'updatePreferences']);
 	$router->post('/langue', [ProfileController::class, 'updateLanguage']);
 
-}, [SecurityHeadersMiddleware::class]);
+}, [SecurityHeadersMiddleware::class, IdempotencyMiddleware::class]);

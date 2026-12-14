@@ -13,6 +13,8 @@ use PDOException;
 
 class AdminDashboardController
 {
+    private const DEFAULT_LOW_STOCK_THRESHOLD = 3;
+
     private DashboardModel $modele;
     private AuditLogModel $auditLogModel;
     private TrashModel $trashModel;
@@ -40,8 +42,16 @@ class AdminDashboardController
         $startInput = trim((string) (Flight::request()->query->start ?? ''));
         $endInput = trim((string) (Flight::request()->query->end ?? ''));
         $revenuePeriodInput = trim((string) (Flight::request()->query->revenue_period ?? 'all'));
+        $lowStockThresholdInput = Flight::request()->query->low_stock_threshold ?? self::DEFAULT_LOW_STOCK_THRESHOLD;
         $allowedRevenuePeriods = ['all', 'day', 'week', 'month'];
         $revenuePeriod = in_array($revenuePeriodInput, $allowedRevenuePeriods, true) ? $revenuePeriodInput : 'all';
+        $lowStockThreshold = filter_var($lowStockThresholdInput, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 0, 'max_range' => 10000],
+        ]);
+        $lowStockThreshold = $lowStockThreshold === false
+            ? self::DEFAULT_LOW_STOCK_THRESHOLD
+            : $lowStockThreshold;
+        $lowStockAlert = $this->modele->lowStockAlert($lowStockThreshold);
 
         $today = new DateTimeImmutable('today');
         $defaultStart = $today->modify('-11 months')->modify('first day of this month');
@@ -78,6 +88,9 @@ class AdminDashboardController
             'registeredUsers' => $this->modele->countRegisteredUsers(),
             'maintenanceRooms' => $this->modele->countRoomsByStatus('en maintenance'),
             'unavailableRooms' => $this->modele->countRoomsByStatus('non disponible'),
+            'availableRooms' => $lowStockAlert['available_rooms'],
+            'lowStockThreshold' => $lowStockThreshold,
+            'isLowStock' => $lowStockAlert['is_low_stock'],
             'todayReservations' => $this->modele->countTodayReservations(),
             'totalRevenue' => $this->modele->totalReservationsRevenueByPeriod($revenuePeriod),
             'pendingReservations' => $this->modele->countPendingReservations(),

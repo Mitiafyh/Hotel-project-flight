@@ -81,6 +81,17 @@ if (!$notificationsEnabled) {
     <?php endforeach; ?>
 </div>
 
+<div id="network-status" class="network-status" role="alert" aria-live="assertive" hidden>
+    <span class="network-status-icon" aria-hidden="true">⚠</span>
+    <span id="network-status-message">Connexion Internet perdue. Votre demande n’a pas été envoyée. Vérifiez votre réseau puis réessayez.</span>
+    <button id="network-retry" type="button" disabled>Réessayer</button>
+</div>
+
+<div id="connection-indicator" class="connection-indicator" role="status" aria-live="polite">
+    <span class="connection-indicator-icon" aria-hidden="true">●</span>
+    <span id="connection-indicator-label">Vérification de la connexion…</span>
+</div>
+
 <div id="loading-overlay" class="loading-overlay" aria-hidden="true">
     <div class="loading-box" role="status">
         <span class="loading-spinner" aria-hidden="true"></span>
@@ -93,6 +104,106 @@ if (!$notificationsEnabled) {
     const initUiBehavior = () => {
         const container = document.getElementById('toast-container');
         const overlay = document.getElementById('loading-overlay');
+        const networkStatus = document.getElementById('network-status');
+        const networkMessage = document.getElementById('network-status-message');
+        const retryButton = document.getElementById('network-retry');
+        const connectionIndicator = document.getElementById('connection-indicator');
+        const connectionIndicatorLabel = document.getElementById('connection-indicator-label');
+        let lastSubmittedForm = null;
+
+        const setConnectionState = (isOnline) => {
+            if (!connectionIndicator || !connectionIndicatorLabel) return;
+            connectionIndicator.classList.toggle('is-online', isOnline);
+            connectionIndicator.classList.toggle('is-offline', !isOnline);
+            connectionIndicatorLabel.textContent = isOnline ? 'En ligne' : 'Hors ligne';
+        };
+
+        const showNetworkError = () => {
+            setConnectionState(false);
+            if (networkStatus) networkStatus.hidden = false;
+            if (networkMessage) networkMessage.textContent = 'Connexion Internet perdue. Votre demande n’a pas été envoyée. Vérifiez votre réseau puis réessayez.';
+            if (retryButton) retryButton.disabled = true;
+            if (overlay) {
+                overlay.classList.remove('is-visible');
+                overlay.setAttribute('aria-hidden', 'true');
+            }
+        };
+        const connectionRestored = () => {
+            setConnectionState(true);
+            if (!networkStatus || networkStatus.hidden) return;
+            if (networkMessage) networkMessage.textContent = 'Connexion rétablie. Vous pouvez envoyer à nouveau votre demande.';
+            if (retryButton) retryButton.disabled = false;
+        };
+        const draftKey = (form, index) => `hotel-form-draft:${location.pathname}:${form.getAttribute('action') || ''}:${form.id || index}`;
+        const ensureIdempotencyKey = (form) => {
+            if (String(form.method || 'get').toLowerCase() !== 'post') return;
+            if (form.querySelector('input[name="idempotency_key"]')) return;
+            const field = document.createElement('input');
+            field.type = 'hidden';
+            field.name = 'idempotency_key';
+            field.value = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+                ? crypto.randomUUID()
+                : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (character) => {
+                    const value = Math.floor(Math.random() * 16);
+                    return (character === 'x' ? value : (value & 0x3) | 0x8).toString(16);
+                });
+            form.appendChild(field);
+        };
+        const saveDraft = (form, index) => {
+            const values = {};
+            Array.from(form.elements).forEach((field) => {
+                if (!field.name || ['password', 'file', 'submit', 'button', 'reset'].includes(field.type) || field.name === 'csrf_token') return;
+                if (field.type === 'checkbox' || field.type === 'radio') {
+                    values[field.name] = values[field.name] || [];
+                    if (field.checked) values[field.name].push(field.value);
+                    return;
+                }
+                if (field.tagName === 'SELECT' && field.multiple) {
+                    values[field.name] = Array.from(field.selectedOptions).map((option) => option.value);
+                    return;
+                }
+                values[field.name] = field.value;
+            });
+            try {
+                sessionStorage.setItem(draftKey(form, index), JSON.stringify(values));
+            } catch (_) {
+                // Le formulaire reste utilisable si le stockage du navigateur est indisponible.
+            }
+        };
+        const restoreDraft = (form, index) => {
+            let values;
+            try {
+                values = JSON.parse(sessionStorage.getItem(draftKey(form, index)) || 'null');
+            } catch (_) {
+                values = null;
+            }
+            if (!values) return;
+            Array.from(form.elements).forEach((field) => {
+                if (!field.name || !(field.name in values) || ['password', 'file'].includes(field.type)) return;
+                const value = values[field.name];
+                if (field.type === 'checkbox' || field.type === 'radio') {
+                    field.checked = Array.isArray(value) && value.includes(field.value);
+                } else if (field.tagName === 'SELECT' && field.multiple) {
+                    Array.from(field.options).forEach((option) => { option.selected = Array.isArray(value) && value.includes(option.value); });
+                } else {
+                    field.value = value;
+                }
+            });
+        };
+
+        window.addEventListener('offline', showNetworkError);
+        window.addEventListener('online', connectionRestored);
+        if (!navigator.onLine) showNetworkError();
+        else setConnectionState(true);
+        retryButton?.addEventListener('click', () => {
+            if (!navigator.onLine) return;
+            if (lastSubmittedForm) {
+                lastSubmittedForm.dataset.loading = '';
+                lastSubmittedForm.requestSubmit();
+                return;
+            }
+            window.location.reload();
+        });
 
         if (container) {
             container.querySelectorAll('.toast').forEach((toast, index) => {
@@ -105,8 +216,20 @@ if (!$notificationsEnabled) {
             });
         }
 
-        document.querySelectorAll('form').forEach((form) => {
+        document.querySelectorAll('form').forEach((form, index) => {
+            ensureIdempotencyKey(form);
+            restoreDraft(form, index);
+            form.addEventListener('input', () => saveDraft(form, index));
+            form.addEventListener('change', () => saveDraft(form, index));
             form.addEventListener('submit', (event) => {
+                saveDraft(form, index);
+                lastSubmittedForm = form;
+                if (!navigator.onLine) {
+                    event.preventDefault();
+                    showNetworkError();
+                    return;
+                }
+
                 if (form.dataset.loading === 'done') {
                     event.preventDefault();
                     return;

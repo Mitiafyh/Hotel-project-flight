@@ -22,12 +22,21 @@
     <h1><?= htmlspecialchars(\app\utils\Translator::trans('rooms.title'), ENT_QUOTES, 'UTF-8') ?></h1>
 
     <form method="get" action="/chambres" class="list-toolbar">
+
         <label><?= \app\utils\Translator::trans('common.search') ?> <input type="search" name="q" value="<?= htmlspecialchars((string) ($q ?? '')) ?>" placeholder="<?= htmlspecialchars(\app\utils\Translator::trans('rooms.number') . ' / ' . \app\utils\Translator::trans('common.category')) ?>"></label>
         <label><?= \app\utils\Translator::trans('common.category') ?> <select name="category"><option value=""><?= \app\utils\Translator::trans('common.all') ?></option><?php foreach (($categories ?? []) as $item): ?><option value="<?= htmlspecialchars((string) $item['nom']) ?>" <?= ($category ?? '') === $item['nom'] ? 'selected' : '' ?>><?= htmlspecialchars((string) $item['nom']) ?></option><?php endforeach; ?></select></label>
         <label><?= \app\utils\Translator::trans('common.sort') ?> <select name="sort"><?php foreach (['numero' => \app\utils\Translator::trans('rooms.number'), 'prix' => \app\utils\Translator::trans('rooms.price'), 'capacite' => 'Capacité', 'categorie' => \app\utils\Translator::trans('common.category')] as $key => $label): ?><option value="<?= $key ?>" <?= ($sort ?? 'numero') === $key ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select></label>
         <label><?= \app\utils\Translator::trans('common.order') ?> <select name="dir"><option value="ASC" <?= ($dir ?? '') === 'ASC' ? 'selected' : '' ?>><?= \app\utils\Translator::trans('common.ascending') ?></option><option value="DESC" <?= ($dir ?? '') === 'DESC' ? 'selected' : '' ?>><?= \app\utils\Translator::trans('common.descending') ?></option></select></label>
         <label><?= \app\utils\Translator::trans('common.per_page') ?> <select name="per_page"><?php foreach ([10, 25, 50] as $size): ?><option value="<?= $size ?>" <?= ($perPage ?? 10) === $size ? 'selected' : '' ?>><?= $size ?></option><?php endforeach; ?></select></label>
         <button type="submit"><?= \app\utils\Translator::trans('common.apply') ?></button>
+
+        <label>Recherche <input type="search" name="q" value="<?= htmlspecialchars((string) ($q ?? '')) ?>" placeholder="Numéro ou catégorie"></label>
+        <label>Catégorie <select name="category"><option value="">Toutes</option><?php foreach (($categories ?? []) as $item): ?><option value="<?= htmlspecialchars((string) $item['nom']) ?>" <?= ($category ?? '') === $item['nom'] ? 'selected' : '' ?>><?= htmlspecialchars((string) $item['nom']) ?></option><?php endforeach; ?></select></label>
+        <label>Disponibilité <select name="availability"><option value="">Toutes</option><option value="available" <?= ($availability ?? '') === 'available' ? 'selected' : '' ?>>Disponible</option><option value="en maintenance" <?= ($availability ?? '') === 'en maintenance' ? 'selected' : '' ?>>En maintenance</option><option value="non disponible" <?= ($availability ?? '') === 'non disponible' ? 'selected' : '' ?>>Non disponible</option></select></label>
+        <label>Trier par <select name="sort"><?php foreach (['numero' => 'Numéro', 'prix' => 'Prix', 'capacite' => 'Capacité', 'categorie' => 'Catégorie'] as $key => $label): ?><option value="<?= $key ?>" <?= ($sort ?? 'numero') === $key ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select></label>
+        <label>Ordre <select name="dir"><option value="ASC" <?= ($dir ?? '') === 'ASC' ? 'selected' : '' ?>>Croissant</option><option value="DESC" <?= ($dir ?? '') === 'DESC' ? 'selected' : '' ?>>Décroissant</option></select></label>
+        <label>Par page <select name="per_page"><?php foreach ([10, 25, 50] as $size): ?><option value="<?= $size ?>" <?= ($perPage ?? 10) === $size ? 'selected' : '' ?>><?= $size ?></option><?php endforeach; ?></select></label>
+        <button type="submit">Appliquer</button>
     </form>
 
     <?php if ($isStaff): ?>

@@ -35,19 +35,36 @@
             <article class="metric-card metric-warning">
                 <span class="metric-label"><?= \app\utils\Translator::trans('dashboard.pending') ?></span>
                 <strong class="metric-value"><?= (int) $pendingReservations ?></strong>
-                <a href="/reservations">Traiter les réservations</a>
+                <a href="/reservations?status=en%20attente">Traiter les réservations en attente</a>
             </article>
 
             <article class="metric-card metric-warning">
                 <span class="metric-label"><?= \app\utils\Translator::trans('dashboard.maintenance') ?></span>
                 <strong class="metric-value"><?= (int) $maintenanceRooms ?></strong>
-                <a href="/chambres">Gérer les chambres</a>
+                <a href="/chambres?availability=en%20maintenance">Voir les chambres en maintenance</a>
             </article>
 
             <article class="metric-card metric-danger">
                 <span class="metric-label"><?= \app\utils\Translator::trans('dashboard.unavailable') ?></span>
                 <strong class="metric-value"><?= (int) $unavailableRooms ?></strong>
-                <a href="/chambres">Gérer les chambres</a>
+                <a href="/chambres?availability=non%20disponible">Voir les chambres non disponibles</a>
+            </article>
+
+            <article class="metric-card <?= $isLowStock ? 'metric-warning' : '' ?>">
+                <span class="metric-label">Stock de chambres disponibles</span>
+                <strong class="metric-value"><?= (int) $availableRooms ?></strong>
+                <?php if ($isLowStock): ?>
+                    <p class="metric-alert metric-alert-warning" role="alert">
+                        <span class="metric-alert-icon" aria-hidden="true">⚠</span>
+                        <span><strong>Stock bas</strong> : il reste <?= (int) $availableRooms ?> chambre(s), pour un seuil de <?= (int) $lowStockThreshold ?>.</span>
+                    </p>
+                <?php else: ?>
+                    <p class="metric-alert">
+                        <span class="metric-alert-icon" aria-hidden="true">✓</span>
+                        <span>Stock suffisant — seuil d’alerte : <?= (int) $lowStockThreshold ?>.</span>
+                    </p>
+                <?php endif; ?>
+                <a href="/chambres?availability=available">Voir les chambres disponibles</a>
             </article>
         </section>
 
@@ -71,6 +88,10 @@
                         <option value="month" <?= $revenuePeriod === 'month' ? 'selected' : '' ?>>Mois</option>
                     </select>
                     <button type="submit"><?= \app\utils\Translator::trans('dashboard.show') ?></button>
+                    <label for="low_stock_threshold">Seuil stock</label>
+                    <input id="low_stock_threshold" type="number" name="low_stock_threshold" min="0" max="10000" value="<?= (int) $lowStockThreshold ?>">
+                    <button type="submit">Afficher</button>
+
                 </form>
             </div>
 
