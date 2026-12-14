@@ -135,24 +135,31 @@ if (!$notificationsEnabled) {
             if (retryButton) retryButton.disabled = false;
         };
         const draftKey = (form, index) => `hotel-form-draft:${location.pathname}:${form.getAttribute('action') || ''}:${form.id || index}`;
-        const ensureIdempotencyKey = (form) => {
-            if (String(form.method || 'get').toLowerCase() !== 'post') return;
-            if (form.querySelector('input[name="idempotency_key"]')) return;
-            const field = document.createElement('input');
-            field.type = 'hidden';
-            field.name = 'idempotency_key';
-            field.value = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        const generateIdempotencyKey = () => (
+            typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
                 ? crypto.randomUUID()
                 : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (character) => {
                     const value = Math.floor(Math.random() * 16);
                     return (character === 'x' ? value : (value & 0x3) | 0x8).toString(16);
-                });
-            form.appendChild(field);
+                })
+        );
+        const ensureIdempotencyKey = (form, renew = false) => {
+            if (String(form.method || 'get').toLowerCase() !== 'post') return;
+            let field = form.querySelector('input[name="idempotency_key"]');
+            if (!field) {
+                field = document.createElement('input');
+                field.type = 'hidden';
+                field.name = 'idempotency_key';
+                form.appendChild(field);
+            }
+            if (renew || !field.value) {
+                field.value = generateIdempotencyKey();
+            }
         };
         const saveDraft = (form, index) => {
             const values = {};
             Array.from(form.elements).forEach((field) => {
-                if (!field.name || ['password', 'file', 'submit', 'button', 'reset'].includes(field.type) || field.name === 'csrf_token') return;
+                if (!field.name || ['password', 'file', 'submit', 'button', 'reset'].includes(field.type) || ['csrf_token', 'idempotency_key'].includes(field.name)) return;
                 if (field.type === 'checkbox' || field.type === 'radio') {
                     values[field.name] = values[field.name] || [];
                     if (field.checked) values[field.name].push(field.value);
@@ -198,6 +205,7 @@ if (!$notificationsEnabled) {
         retryButton?.addEventListener('click', () => {
             if (!navigator.onLine) return;
             if (lastSubmittedForm) {
+                lastSubmittedForm.dataset.retryingSubmission = '1';
                 lastSubmittedForm.dataset.loading = '';
                 lastSubmittedForm.requestSubmit();
                 return;
@@ -236,6 +244,13 @@ if (!$notificationsEnabled) {
                 }
 
                 if (!form.checkValidity()) return;
+
+                const isRetryingSubmission = form.dataset.retryingSubmission === '1';
+                if (isRetryingSubmission) {
+                    delete form.dataset.retryingSubmission;
+                } else {
+                    ensureIdempotencyKey(form, true);
+                }
 
                 const action = String(form.getAttribute('action') || '').toLowerCase();
                 const confirmMessage = form.getAttribute('data-confirm');
