@@ -19,12 +19,8 @@ use flight\net\Router;
  * @var Engine $app
  */
 
-// This wraps all routes in the group with the SecurityHeadersMiddleware
+// Applique les en-têtes de sécurité et la protection contre les envois répétés à toutes les routes.
 $router->group('', function (Router $router) use ($app) {
-
-	// $router->get('/', function () use ($app) {
-	// 	$app->render('welcome', ['message' => 'You are gonna do great things!']);
-	// });
 
 	$router->get('/hello-world/@name', function ($name) {
 		echo '<h1>Hello world! Oh hey ' . $name . '!</h1>';

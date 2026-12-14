@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= \app\utils\Translator::trans('reservations.title') ?></title>
-    <link rel="stylesheet" href="/style.css?v=4">
+    <link rel="stylesheet" href="/style.css?v=11">
 </head>
 <body>
     <?php include __DIR__ . '/../partials/notifications.php'; ?>
@@ -15,6 +15,7 @@
             <h1><?= \app\utils\Translator::trans('reservations.title') ?></h1>
 
             <form method="get" action="/reservations" class="list-toolbar">
+                <?php if (!empty($lateConfirmationOnly)): ?><input type="hidden" name="late_confirmation" value="1"><?php endif; ?>
                 <label><?= \app\utils\Translator::trans('common.search') ?> <input type="search" name="q" value="<?= htmlspecialchars((string) ($q ?? '')) ?>" placeholder="<?= \app\utils\Translator::trans('reservations.search_placeholder') ?>"></label>
                 <label><?= \app\utils\Translator::trans('reservations.status') ?> <select name="status"><option value=""><?= \app\utils\Translator::trans('common.all') ?></option><?php foreach (['en attente' => 'reservations.status_pending', 'confirmée' => 'reservations.status_confirmed', 'annulée' => 'reservations.status_cancelled'] as $item => $labelKey): ?><option value="<?= htmlspecialchars($item) ?>" <?= ($status ?? '') === $item ? 'selected' : '' ?>><?= \app\utils\Translator::trans($labelKey) ?></option><?php endforeach; ?></select></label>
                 <label><?= \app\utils\Translator::trans('common.sort') ?> <select name="sort"><?php foreach (['date' => 'reservations.sort_arrival', 'chambre' => 'reservations.sort_room', 'client' => 'reservations.sort_client', 'statut' => 'reservations.status', 'montant' => 'reservations.sort_amount'] as $key => $labelKey): ?><option value="<?= $key ?>" <?= ($sort ?? 'date') === $key ? 'selected' : '' ?>><?= \app\utils\Translator::trans($labelKey) ?></option><?php endforeach; ?></select></label>
@@ -35,7 +36,7 @@
             <?php $paginationPage = $page ?? 1; $paginationPages = $pages ?? 1; $paginationTotal = $total ?? 0; include __DIR__ . '/../partials/pagination.php'; ?>
 
             <?php if (empty($reservations)): ?>
-                <p role="status"><?= \app\utils\Translator::trans('reservations.empty') ?></p>
+                <p role="status"><?= !empty($lateConfirmationOnly) ? \app\utils\Translator::trans('reservations.no_late_confirmations') : \app\utils\Translator::trans('reservations.empty') ?></p>
             <?php else: ?>
                 <?php $reservationStatusKeys = ['en attente' => 'reservations.status_pending', 'confirmée' => 'reservations.status_confirmed', 'annulée' => 'reservations.status_cancelled']; ?>
                 <ul class="booking-list">

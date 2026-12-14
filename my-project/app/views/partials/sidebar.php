@@ -47,16 +47,16 @@ $sidebarRole = (string) ($sidebarUser['role'] ?? '');
                 <li><a href="/preferences"><?= htmlspecialchars(Translator::trans('pref.title'), ENT_QUOTES, 'UTF-8') ?></a></li>
             <?php endif; ?>
 
-            <?php if ($sidebarUser !== null): ?>
-                <li>
-                    <form action="/logout" method="POST">
-                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($_SESSION['csrf_token'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
-                        <button type="submit"><?= htmlspecialchars(Translator::trans('nav.logout'), ENT_QUOTES, 'UTF-8') ?></button>
-                    </form>
-                </li>
-            <?php endif; ?>
         </ul>
     </nav>
 
-    <?php include __DIR__ . '/language_switcher.php'; ?>
+    <div class="sidebar-bottom">
+        <?php if ($sidebarUser !== null): ?>
+            <form class="sidebar-logout-form" action="/logout" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($_SESSION['csrf_token'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                <button class="sidebar-logout-button" type="submit"><span aria-hidden="true">↪</span> <?= htmlspecialchars(Translator::trans('nav.logout'), ENT_QUOTES, 'UTF-8') ?></button>
+            </form>
+        <?php endif; ?>
+        <?php include __DIR__ . '/language_switcher.php'; ?>
+    </div>
 </aside>

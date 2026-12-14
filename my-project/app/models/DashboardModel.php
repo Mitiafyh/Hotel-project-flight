@@ -178,4 +178,23 @@ class DashboardModel
 
         return (int) $stmt->fetchColumn();
     }
+
+    /** Réservations toujours en attente après leur date d'arrivée. */
+    public function countLateConfirmationReservations(): int
+    {
+        $stmt = $this->pdo->query('
+            SELECT COUNT(*)
+            FROM reservations r
+            JOIN status_reservations sr ON sr.id_reservation = r.id AND sr.date_fin IS NULL
+            JOIN status_res sres ON sres.id = sr.id_status_res
+            JOIN chambres ch ON ch.id = r.id_chambre
+            JOIN categories cat ON cat.id = ch.id_categorie
+            WHERE sres.nom = "en attente"
+              AND date(r.date_debut) < date("now", "localtime")
+              AND ch.deleted_at IS NULL
+              AND cat.deleted_at IS NULL
+        ');
+
+        return (int) $stmt->fetchColumn();
+    }
 }

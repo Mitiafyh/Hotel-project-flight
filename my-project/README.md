@@ -12,12 +12,12 @@ email: admin@gmail.com
 mdp: admin
 
 ### Receptioniste
-email: miantra@gmail.com
-mdp:Miantra123!
+email: recept@gmail.com
+mdp:Recept123!
 
 ### Client
-email: ako@gmail.com
-mdp: Rivaldo123!
+email: mialy@gmail.com
+mdp: Mialy123!
 
 ## méthode d'envoi des e-mail
 mail simulé: écrit dans les log

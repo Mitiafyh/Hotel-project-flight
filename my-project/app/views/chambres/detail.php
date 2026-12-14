@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Chambre n° <?= htmlspecialchars((string) ($chambre['numero'] ?? '')) ?></title>
-    <link rel="stylesheet" href="/style.css?v=3">
+    <link rel="stylesheet" href="/style.css?v=11">
 </head>
 
 <body>
@@ -25,6 +25,7 @@
 
     <?php include __DIR__ . '/../partials/sidebar.php'; ?>
 
+    <main class="content room-detail">
     <h1>Chambre n° <?= htmlspecialchars((string) ($chambre['numero'] ?? '')) ?></h1>
 
     <p>
@@ -39,11 +40,11 @@
 
     <?php if (!empty($chambre['photo'])): ?>
         <p>
-            <img src="<?= htmlspecialchars((string) $chambre['photo']) ?>" alt="Photo chambre" style="max-width: 350px;">
+            <img class="room-detail-photo" src="<?= htmlspecialchars((string) $chambre['photo']) ?>" alt="Photo chambre <?= htmlspecialchars((string) ($chambre['numero'] ?? '')) ?>">
         </p>
     <?php endif; ?>
 
-    <ul>
+    <ul class="detail-specs">
         <li><?= \app\utils\Translator::trans('rooms.category') ?> : <?= htmlspecialchars((string) ($chambre['categorie'] ?? $chambre['nom'] ?? '')) ?></li>
         <li><?= \app\utils\Translator::trans('rooms.capacity') ?> : <?= (int) ($chambre['capacite'] ?? 0) ?> pers.</li>
         <li><?= \app\utils\Translator::trans('rooms.kitchen') ?> : <?= \app\utils\Translator::trans(!empty($chambre['cuisine']) ? 'common.yes' : 'common.no') ?></li>
@@ -77,6 +78,7 @@
             </form>
         <?php endif; ?>
     <?php endif; ?>
+    </main>
 
     <?php include __DIR__ . '/../partials/notifications.php'; ?>
 </body>

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= \app\utils\Translator::trans('dashboard.title') ?></title>
-    <link rel="stylesheet" href="/style.css?v=4">
+    <link rel="stylesheet" href="/style.css?v=11">
 </head>
 <body>
     <?php include __DIR__ . '/../partials/sidebar.php'; ?>
@@ -36,6 +36,18 @@
                 <span class="metric-label"><?= \app\utils\Translator::trans('dashboard.pending') ?></span>
                 <strong class="metric-value"><?= (int) $pendingReservations ?></strong>
                 <a href="/reservations?status=en%20attente">Traiter les réservations en attente</a>
+            </article>
+
+            <article class="metric-card <?= (int) $lateConfirmationReservations > 0 ? 'metric-warning' : '' ?>">
+                <span class="metric-label"><?= \app\utils\Translator::trans('dashboard.late_confirmations') ?></span>
+                <strong class="metric-value"><?= (int) $lateConfirmationReservations ?></strong>
+                <p class="metric-alert <?= (int) $lateConfirmationReservations > 0 ? 'metric-alert-warning' : '' ?>" role="status">
+                    <span class="metric-alert-icon" aria-hidden="true"><?= (int) $lateConfirmationReservations > 0 ? '⚠' : '✓' ?></span>
+                    <span><?= \app\utils\Translator::trans((int) $lateConfirmationReservations > 0
+                        ? 'dashboard.late_confirmation_alert'
+                        : 'dashboard.no_late_confirmations') ?></span>
+                </p>
+                <a href="/reservations?late_confirmation=1"><?= \app\utils\Translator::trans('dashboard.view_late_confirmations') ?></a>
             </article>
 
             <article class="metric-card metric-warning">

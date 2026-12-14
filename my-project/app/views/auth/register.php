@@ -4,19 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= \app\utils\Translator::trans('auth.register') ?></title>
-    <link rel="stylesheet" href="/style.css?v=3">
+    <link rel="stylesheet" href="/style.css?v=11">
 </head>
-<body>
+<body class="auth-page">
     <?php include __DIR__ . '/../partials/language_switcher.php'; ?>
     <?php include __DIR__ . '/../partials/notifications.php'; ?>
 
+    <div class="auth-layout">
+        <?php include __DIR__ . '/../partials/auth_promo.php'; ?>
+        <main class="auth-content auth-content-register">
+    <a class="auth-back-link" href="/chambres">← <?= \app\utils\Translator::trans('nav.rooms') ?></a>
     <h1><?= \app\utils\Translator::trans('auth.register') ?></h1>
 
     <?php if (!empty($error)): ?>
         <p style="color: red;"><?= htmlspecialchars((string) $error) ?></p>
     <?php endif; ?>
 
-    <form action="/register" method="POST">
+    <form class="auth-form" action="/register" method="POST">
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($csrfToken ?? '')) ?>">
         <label for="nom">Nom :</label>
         <input type="text" name="nom" id="nom" maxlength="50" value="<?= htmlspecialchars((string) ($nom ?? '')) ?>" required><br>
@@ -38,5 +42,7 @@
     </form>
 
     <p><a href="/login">Déjà un compte ? Se connecter</a></p>
+        </main>
+    </div>
 </body>
 </html>

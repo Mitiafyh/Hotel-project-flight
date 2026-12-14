@@ -94,6 +94,7 @@ class AdminDashboardController
             'todayReservations' => $this->modele->countTodayReservations(),
             'totalRevenue' => $this->modele->totalReservationsRevenueByPeriod($revenuePeriod),
             'pendingReservations' => $this->modele->countPendingReservations(),
+            'lateConfirmationReservations' => $this->modele->countLateConfirmationReservations(),
             'monthlyReservations' => $monthly,
             'startMonth' => $startMonth->format('Y-m'),
             'endMonth' => $endMonth->format('Y-m'),

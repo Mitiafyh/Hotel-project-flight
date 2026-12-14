@@ -524,7 +524,7 @@ class ReservationModel
         return $rows;
     }
 
-    public function searchPage(string $search, string $status, string $sort, string $direction, int $limit, int $page): array
+    public function searchPage(string $search, string $status, string $sort, string $direction, int $limit, int $page, bool $lateConfirmationOnly = false): array
     {
         $columns = [
             'date' => 'r.date_debut',
@@ -565,6 +565,11 @@ class ReservationModel
         if ($status !== '') {
             $conditions[] = 'sres.nom = :status';
             $params[':status'] = $status;
+        }
+        if ($lateConfirmationOnly) {
+            $conditions[] = 'sres.nom = :late_status';
+            $conditions[] = 'date(r.date_debut) < date("now", "localtime")';
+            $params[':late_status'] = 'en attente';
         }
 
         $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);

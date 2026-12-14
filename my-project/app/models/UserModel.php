@@ -116,7 +116,7 @@ class UserModel
         $user = $this->findByEmail($email);
 
         if ($user === null || empty($user['password'])) {
-            // Keep unknown-email and wrong-password responses comparable in time.
+            // Garder un temps de réponse comparable pour un e-mail inconnu ou un mot de passe erroné.
             password_verify($password, self::DUMMY_PASSWORD_HASH);
             return null;
         }
@@ -362,7 +362,7 @@ class UserModel
         }
     }
 
-    /** Soft-delete a client profile while keeping its account available for trash restore. */
+    /** Place le profil client dans la corbeille en conservant son compte pour une restauration. */
     public function softDeleteClient(int $userId): bool
     {
         $stmt = $this->pdo->prepare(
