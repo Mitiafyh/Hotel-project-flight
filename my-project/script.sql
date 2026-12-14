@@ -1,4 +1,4 @@
--- Active: 1796480965963@@127.0.0.1@3306
+-- Active: 1797269889007@@127.0.0.1@3306
 PRAGMA foreign_keys = ON;
 
 DROP TABLE IF EXISTS order_lines;
@@ -258,6 +258,22 @@ WHERE date(r.date_debut) = date('now', 'localtime')
   AND ch.deleted_at IS NULL
   AND cat.deleted_at IS NULL
   AND c.deleted_at IS NULL;
+
+-- Alerte de stock bas : chambres réservables maintenant.
+-- Remplacer :seuil_stock par la valeur d'alerte souhaitée (ex. 3).
+SELECT COUNT(*) AS chambres_disponibles,
+       CASE WHEN COUNT(*) <= :seuil_stock THEN 1 ELSE 0 END AS stock_bas
+FROM chambres ch
+WHERE ch.deleted_at IS NULL
+  AND NOT EXISTS (
+      SELECT 1
+      FROM chambres_status cs
+       JOIN status s ON s.id = cs.id_status
+      WHERE cs.id_chambre = ch.id
+        AND s.nom IN ('occupée', 'non disponible', 'en maintenance')
+        AND cs.date_debut <= datetime('now', 'localtime')
+        AND (cs.date_fin IS NULL OR cs.date_fin >= datetime('now', 'localtime'))
+  );
 
 -- commandes en attentes
 SELECT COUNT(*) AS commandes_en_attente

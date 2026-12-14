@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Réservation groupée</title>
-    <link rel="stylesheet" href="/style.css?v=4">
+    <link rel="stylesheet" href="/style.css?v=11">
 </head>
 <body>
     <?php include __DIR__ . '/../partials/notifications.php'; ?>
@@ -20,8 +20,10 @@
                 <p role="alert">Aucune réservation de ce groupe ne peut plus être annulée.</p>
             <?php endif; ?>
 
-            <p><strong>Client :</strong> <?= htmlspecialchars((string) $group['client_prenom'] . ' ' . $group['client_nom']) ?> · <?= htmlspecialchars((string) $group['client_email']) ?></p>
-            <p><strong>Référence :</strong> <?= htmlspecialchars((string) $group['groupe_id']) ?></p>
+            <section class="reservation-summary">
+                <p><strong>Client :</strong> <?= htmlspecialchars((string) $group['client_prenom'] . ' ' . $group['client_nom']) ?> · <?= htmlspecialchars((string) $group['client_email']) ?></p>
+                <p><strong>Référence :</strong> <?= htmlspecialchars((string) $group['groupe_id']) ?></p>
+            </section>
 
             <ul class="booking-list">
                 <?php foreach ($group['lignes'] as $line): ?>
@@ -39,11 +41,11 @@
                         </dl>
                         <span class="status-pill" data-status="<?= htmlspecialchars((string) ($line['statut'] ?? 'en préparation')) ?>"><?= htmlspecialchars((string) ($line['statut'] ?? 'en préparation')) ?></span>
                         <?php if (!empty($line['historique_statuts'])): ?>
-                            <details>
+                            <details class="status-history">
                                 <summary>Historique des statuts</summary>
-                                <ol>
+                                <ol class="history-list">
                                     <?php foreach ($line['historique_statuts'] as $entry): ?>
-                                        <li>
+                                        <li class="history-event">
                                             <?= htmlspecialchars((string) ($entry['old_status'] ?? 'Création')) ?>
                                             → <?= htmlspecialchars((string) $entry['new_status']) ?>
                                             · <?= htmlspecialchars((string) $entry['actor_name']) ?>

@@ -10,6 +10,7 @@ use app\controllers\ClientController;
 use app\controllers\AdminDashboardController;
 use app\controllers\ProfileController;
 use app\middlewares\SecurityHeadersMiddleware;
+use app\middlewares\IdempotencyMiddleware;
 use flight\Engine;
 use flight\net\Router;
 
@@ -18,12 +19,8 @@ use flight\net\Router;
  * @var Engine $app
  */
 
-// This wraps all routes in the group with the SecurityHeadersMiddleware
+// Applique les en-têtes de sécurité et la protection contre les envois répétés à toutes les routes.
 $router->group('', function (Router $router) use ($app) {
-
-	// $router->get('/', function () use ($app) {
-	// 	$app->render('welcome', ['message' => 'You are gonna do great things!']);
-	// });
 
 	$router->get('/hello-world/@name', function ($name) {
 		echo '<h1>Hello world! Oh hey ' . $name . '!</h1>';
@@ -60,6 +57,7 @@ $router->group('', function (Router $router) use ($app) {
 	$router->get('/users/@id:[0-9]+/edit', [UserController::class, 'edit']);
 	$router->post('/users/@id:[0-9]+/update', [UserController::class, 'update']);
 	$router->post('/users/@id:[0-9]+/delete', [UserController::class, 'destroy']);
+	$router->post('/users/@id:[0-9]+/force-delete', [UserController::class, 'forceDestroy']);
 
 
 	$router->get('/clients', [ClientController::class, 'index']);
@@ -97,4 +95,13 @@ $router->group('', function (Router $router) use ($app) {
 	$router->get('/verify-email', [AuthController::class, 'verifyEmail']);
 	$router->post('/resend-verification', [AuthController::class, 'resendVerification']);
 
-}, [SecurityHeadersMiddleware::class]);
+	$router->get('/corbeille', [AdminDashboardController::class, 'trash']);
+	$router->post('/corbeille/@type:[a-z]+/@id:[0-9]+/restaurer', [AdminDashboardController::class, 'restoreTrashItem']);
+	$router->post('/corbeille/@type:[a-z]+/@id:[0-9]+/supprimer-definitivement', [AdminDashboardController::class, 'forceDeleteTrashItem']);
+
+	$router->post('/profil/preferences', [ProfileController::class, 'updatePreferences']);
+	$router->get('/preferences', [ProfileController::class, 'showPreferences']);
+	$router->post('/preferences', [ProfileController::class, 'updatePreferences']);
+	$router->post('/langue', [ProfileController::class, 'updateLanguage']);
+
+}, [SecurityHeadersMiddleware::class, IdempotencyMiddleware::class]);

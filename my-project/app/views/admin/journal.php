@@ -1,18 +1,18 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= htmlspecialchars(\app\utils\Translator::currentLang(), ENT_QUOTES, 'UTF-8') ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Journal d'audit</title>
-    <link rel="stylesheet" href="/style.css?v=5">
+    <link rel="stylesheet" href="/style.css?v=11">
 </head>
 <body>
     <?php include __DIR__ . '/../partials/sidebar.php'; ?>
 
-    <main>
+        <main class="content audit-page">
         <h1>Journal d’audit</h1>
 
-        <form method="GET" action="/admin/journal" class="filters">
+        <form method="GET" action="/admin/journal" class="filters list-toolbar">
             <label>Action
                 <input type="text" name="action" value="<?= htmlspecialchars((string) ($filterAction ?? '')) ?>" placeholder="connexion, suppression, rôle">
             </label>
@@ -30,7 +30,7 @@
             <p>Aucune action enregistrée.</p>
         <?php else: ?>
             <div class="table-responsive">
-                <table>
+                <table class="audit-table">
                     <thead>
                         <tr>
                             <th>Date</th>
@@ -49,7 +49,10 @@
                                 <td>
                                     <?php
                                     $auditUserName = trim((string) (($log['prenom'] ?? '') . ' ' . ($log['nom'] ?? '')));
-                                    echo htmlspecialchars($auditUserName !== '' ? $auditUserName . ' (' . (string) ($log['email'] ?? '') . ')' : (string) ($log['user_id'] ?? ''));
+                                    $auditUserLabel = $auditUserName !== ''
+                                        ? $auditUserName . ' (' . (string) ($log['email'] ?? '') . ')'
+                                        : (($log['user_id'] ?? null) === null ? 'Utilisateur supprimé' : (string) $log['user_id']);
+                                    echo htmlspecialchars($auditUserLabel);
                                     ?>
                                 </td>
                                 <td><?= htmlspecialchars((string) ($log['action'] ?? '')) ?></td>

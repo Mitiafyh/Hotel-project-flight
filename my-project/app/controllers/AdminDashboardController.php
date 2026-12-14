@@ -4,20 +4,26 @@ namespace app\controllers;
 
 use app\models\AuditLogModel;
 use app\models\DashboardModel;
+use app\models\TrashModel;
 use app\utils\Authorization;
 use DateTime;
 use DateTimeImmutable;
 use Flight;
+use PDOException;
 
 class AdminDashboardController
 {
+    private const DEFAULT_LOW_STOCK_THRESHOLD = 3;
+
     private DashboardModel $modele;
     private AuditLogModel $auditLogModel;
+    private TrashModel $trashModel;
 
     public function __construct()
     {
         $this->modele = new DashboardModel();
         $this->auditLogModel = new AuditLogModel();
+        $this->trashModel = new TrashModel();
     }
 
     public function index(): void
@@ -36,8 +42,16 @@ class AdminDashboardController
         $startInput = trim((string) (Flight::request()->query->start ?? ''));
         $endInput = trim((string) (Flight::request()->query->end ?? ''));
         $revenuePeriodInput = trim((string) (Flight::request()->query->revenue_period ?? 'all'));
+        $lowStockThresholdInput = Flight::request()->query->low_stock_threshold ?? self::DEFAULT_LOW_STOCK_THRESHOLD;
         $allowedRevenuePeriods = ['all', 'day', 'week', 'month'];
         $revenuePeriod = in_array($revenuePeriodInput, $allowedRevenuePeriods, true) ? $revenuePeriodInput : 'all';
+        $lowStockThreshold = filter_var($lowStockThresholdInput, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 0, 'max_range' => 10000],
+        ]);
+        $lowStockThreshold = $lowStockThreshold === false
+            ? self::DEFAULT_LOW_STOCK_THRESHOLD
+            : $lowStockThreshold;
+        $lowStockAlert = $this->modele->lowStockAlert($lowStockThreshold);
 
         $today = new DateTimeImmutable('today');
         $defaultStart = $today->modify('-11 months')->modify('first day of this month');
@@ -74,9 +88,13 @@ class AdminDashboardController
             'registeredUsers' => $this->modele->countRegisteredUsers(),
             'maintenanceRooms' => $this->modele->countRoomsByStatus('en maintenance'),
             'unavailableRooms' => $this->modele->countRoomsByStatus('non disponible'),
+            'availableRooms' => $lowStockAlert['available_rooms'],
+            'lowStockThreshold' => $lowStockThreshold,
+            'isLowStock' => $lowStockAlert['is_low_stock'],
             'todayReservations' => $this->modele->countTodayReservations(),
             'totalRevenue' => $this->modele->totalReservationsRevenueByPeriod($revenuePeriod),
             'pendingReservations' => $this->modele->countPendingReservations(),
+            'lateConfirmationReservations' => $this->modele->countLateConfirmationReservations(),
             'monthlyReservations' => $monthly,
             'startMonth' => $startMonth->format('Y-m'),
             'endMonth' => $endMonth->format('Y-m'),
@@ -165,5 +183,112 @@ class AdminDashboardController
             'filterUser' => $auditUser,
             'filterDate' => $date,
         ]);
+    }
+    public function trash(): void
+    {
+        $user = $this->requireTrashAccess();
+        if ($user === null) return;
+
+        $typeInput = trim((string) (Flight::request()->query->type ?? 'all'));
+        $allowedTypes = ['all', 'chambres', 'clients', 'users'];
+        $selectedType = in_array($typeInput, $allowedTypes, true) ? $typeInput : 'all';
+
+        Flight::render('admin/trash', [
+            'items' => $this->trashModel->findAll($selectedType),
+            'selectedType' => $selectedType,
+            'isAdmin' => (string) ($user['role'] ?? '') === 'admin',
+            'csrfToken' => $this->csrfToken(),
+        ]);
+    }
+
+    public function restoreTrashItem(string $type, int $id): void
+    {
+        $user = $this->requireTrashAccess();
+        if ($user === null) return;
+        if (!$this->isValidCsrfToken()) {
+            Flight::halt(403, 'Requête invalide. Veuillez réessayer.');
+            return;
+        }
+
+        $item = $this->trashModel->findDeleted($type, $id);
+        if ($item === null) {
+            Flight::redirect('/corbeille?error=corbeille_action');
+            return;
+        }
+
+        $restored = $this->trashModel->restore($type, $id);
+        if ($restored) {
+            $this->auditTrashAction('restauration', $type, $id, (int) $user['id'], (string) $item['label'], 'Élément restauré');
+        }
+        Flight::redirect('/corbeille?type=' . rawurlencode($type) . ($restored ? '&message=corbeille_restauree' : '&error=corbeille_action'));
+    }
+
+    public function forceDeleteTrashItem(string $type, int $id): void
+    {
+        $user = Authorization::currentUser();
+        if ($user === null) {
+            Flight::redirect('/login');
+            return;
+        }
+        if ((string) ($user['role'] ?? '') !== 'admin') {
+            Flight::halt(403, 'La suppression définitive est réservée à l’administrateur.');
+            return;
+        }
+        if (!$this->isValidCsrfToken()) {
+            Flight::halt(403, 'Requête invalide. Veuillez réessayer.');
+            return;
+        }
+
+        $item = $this->trashModel->findDeleted($type, $id);
+        if ($item === null) {
+            Flight::redirect('/corbeille?error=corbeille_action');
+            return;
+        }
+
+        try {
+            $deleted = $this->trashModel->forceDelete($type, $id);
+            if ($deleted) {
+                if ($type === 'chambres' && !empty($item['photo'])) {
+                    $photoPath = __DIR__ . '/../../public' . (string) $item['photo'];
+                    if (is_file($photoPath)) unlink($photoPath);
+                }
+                $this->auditTrashAction('suppression definitive', $type, $id, (int) $user['id'], (string) $item['label'], 'Élément supprimé définitivement');
+            }
+            Flight::redirect('/corbeille?type=' . rawurlencode($type) . ($deleted ? '&message=supprime_definitif' : '&error=corbeille_action'));
+        } catch (PDOException $e) {
+            Flight::redirect('/corbeille?type=' . rawurlencode($type) . '&error=corbeille_action');
+        }
+    }
+
+    private function requireTrashAccess(): ?array
+    {
+        $user = Authorization::currentUser();
+        if ($user === null) {
+            Flight::redirect('/login');
+            return null;
+        }
+        if (!in_array((string) ($user['role'] ?? ''), ['admin', 'receptioniste'], true)) {
+            Flight::halt(403, 'Accès réservé à l’administrateur et au réceptionniste.');
+            return null;
+        }
+        return $user;
+    }
+
+    private function csrfToken(): string
+    {
+        if (empty($_SESSION['csrf_token'])) $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        return (string) $_SESSION['csrf_token'];
+    }
+
+    private function isValidCsrfToken(): bool
+    {
+        $data = Flight::request()->data->getData();
+        $token = (string) ($data['csrf_token'] ?? '');
+        return !empty($_SESSION['csrf_token']) && hash_equals((string) $_SESSION['csrf_token'], $token);
+    }
+
+    private function auditTrashAction(string $action, string $type, int $id, int $actorId, string $oldValue, string $newValue): void
+    {
+        $this->auditLogModel->addAudit($action, $type, (string) $id, (string) $actorId, $oldValue, $newValue);
     }
 }

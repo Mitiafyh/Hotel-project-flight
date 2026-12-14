@@ -208,6 +208,8 @@ class ClientModel
         $this->pdo->beginTransaction();
 
         try {
+            $this->pdo->prepare('DELETE FROM reservation_ligne WHERE id_client = :id AND id_reservation IS NULL')
+                ->execute([':id' => $id]);
             $stmtClient = $this->pdo->prepare('DELETE FROM clients WHERE id = :id');
             $stmtClient->execute([':id' => $id]);
 

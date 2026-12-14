@@ -25,11 +25,13 @@ class ReservationController
         $q = trim((string) ($query->q ?? ''));
         $status = (string) ($query->status ?? '');
         if (!in_array($status, ['', 'en attente', 'confirmée', 'annulée'], true)) $status = '';
+        $lateConfirmationOnly = (string) ($query->late_confirmation ?? '') === '1';
+        if ($lateConfirmationOnly) $status = 'en attente';
         $sort = (string) ($query->sort ?? 'date');
         $dir = strtoupper((string) ($query->dir ?? 'DESC')) === 'ASC' ? 'ASC' : 'DESC';
         $perPage = (int) ($query->per_page ?? 10);
         if (!in_array($perPage, [10, 25, 50], true)) $perPage = 10;
-        $result = $this->reservationModel->searchPage($q, $status, $sort, $dir, $perPage, max(1, (int) ($query->page ?? 1)));
+        $result = $this->reservationModel->searchPage($q, $status, $sort, $dir, $perPage, max(1, (int) ($query->page ?? 1)), $lateConfirmationOnly);
         Flight::render('reservations/liste', [
             'reservations' => $result['rows'],
             'total' => $result['total'],
@@ -38,6 +40,7 @@ class ReservationController
             'perPage' => $perPage,
             'q' => $q,
             'status' => $status,
+            'lateConfirmationOnly' => $lateConfirmationOnly,
             'sort' => $sort,
             'dir' => $dir,
             'csrfToken' => $this->csrfToken(),

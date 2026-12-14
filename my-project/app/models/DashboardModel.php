@@ -40,6 +40,42 @@ class DashboardModel
         return (int) $stmt->fetchColumn();
     }
 
+    /**
+     * Nombre de chambres réservables à cet instant.
+     * Une chambre en maintenance, non disponible ou occupée n'entre pas dans le stock.
+     */
+    public function lowStockAlert(int $threshold): array
+    {
+        $now = date('Y-m-d H:i:s');
+        $stmt = $this->pdo->prepare('
+            SELECT
+                COUNT(*) AS available_rooms,
+                CASE WHEN COUNT(*) <= :threshold THEN 1 ELSE 0 END AS is_low_stock
+            FROM chambres ch
+            WHERE ch.deleted_at IS NULL
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM chambres_status cs
+                   JOIN status s ON s.id = cs.id_status
+                  WHERE cs.id_chambre = ch.id
+                    AND s.nom IN ("occupée", "non disponible", "en maintenance")
+                    AND cs.date_debut <= :now
+                    AND (cs.date_fin IS NULL OR cs.date_fin >= :now)
+              )
+        ');
+        $stmt->execute([
+            ':now' => $now,
+            ':threshold' => $threshold,
+        ]);
+
+        $alert = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return [
+            'available_rooms' => (int) ($alert['available_rooms'] ?? 0),
+            'is_low_stock' => (bool) ($alert['is_low_stock'] ?? false),
+        ];
+    }
+
     public function reservationCountsByMonth(string $startDate, string $endDateExclusive): array
     {
         $stmt = $this->pdo->prepare('
@@ -70,11 +106,9 @@ class DashboardModel
             FROM reservations r
              JOIN chambres ch ON ch.id = r.id_chambre
              JOIN categories cat ON cat.id = ch.id_categorie
-             JOIN clients c ON c.id = r.id_client
             WHERE date(r.date_debut) = date("now", "localtime")
               AND ch.deleted_at IS NULL
               AND cat.deleted_at IS NULL
-              AND c.deleted_at IS NULL
         ');
 
         return (int) $stmt->fetchColumn();
@@ -92,10 +126,8 @@ class DashboardModel
             FROM reservations r
              JOIN chambres ch ON ch.id = r.id_chambre
              JOIN categories cat ON cat.id = ch.id_categorie
-             JOIN clients c ON c.id = r.id_client
             WHERE ch.deleted_at IS NULL
               AND cat.deleted_at IS NULL
-              AND c.deleted_at IS NULL
         ');
 
         return (float) $stmt->fetchColumn();
@@ -122,10 +154,8 @@ class DashboardModel
             FROM reservations r
              JOIN chambres ch ON ch.id = r.id_chambre
              JOIN categories cat ON cat.id = ch.id_categorie
-             JOIN clients c ON c.id = r.id_client
             WHERE ch.deleted_at IS NULL
-              AND cat.deleted_at IS NULL
-              AND c.deleted_at IS NULL'
+              AND cat.deleted_at IS NULL'
             . $whereDate
         );
 
@@ -141,11 +171,28 @@ class DashboardModel
              JOIN status_res sres ON sres.id = sr.id_status_res
              JOIN chambres ch ON ch.id = r.id_chambre
              JOIN categories cat ON cat.id = ch.id_categorie
-             JOIN clients c ON c.id = r.id_client
             WHERE sres.nom = "en attente"
               AND ch.deleted_at IS NULL
               AND cat.deleted_at IS NULL
-              AND c.deleted_at IS NULL
+        ');
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    /** Réservations toujours en attente après leur date d'arrivée. */
+    public function countLateConfirmationReservations(): int
+    {
+        $stmt = $this->pdo->query('
+            SELECT COUNT(*)
+            FROM reservations r
+            JOIN status_reservations sr ON sr.id_reservation = r.id AND sr.date_fin IS NULL
+            JOIN status_res sres ON sres.id = sr.id_status_res
+            JOIN chambres ch ON ch.id = r.id_chambre
+            JOIN categories cat ON cat.id = ch.id_categorie
+            WHERE sres.nom = "en attente"
+              AND date(r.date_debut) < date("now", "localtime")
+              AND ch.deleted_at IS NULL
+              AND cat.deleted_at IS NULL
         ');
 
         return (int) $stmt->fetchColumn();
