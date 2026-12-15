@@ -443,7 +443,7 @@ class ReservationModel
         return null;
     }
 
-    public function findByClientId(int $idClient): array
+    public static function findByClientId(int $idClient): array
     {
         $sql = '
             SELECT
@@ -467,7 +467,7 @@ class ReservationModel
                             AND cat.deleted_at IS NULL
             ORDER BY r.date_debut DESC, r.id DESC
         ';
-        $stmt = $this->pdo->prepare($sql);
+        $stmt = Flight::db()->prepare($sql);
         $stmt->execute([$idClient]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -483,9 +483,9 @@ class ReservationModel
         return $rows;
     }
 
-    public function findAll(): array
+    public static function findAll(): array
     {
-        $stmt = $this->pdo->query('
+        $stmt = Flight::db()->query('
             SELECT
                 r.id,
                 r.id_chambre,
@@ -919,12 +919,29 @@ class ReservationModel
             $stmt->execute([$now->format('Y-m-d H:i:s'), $roomStatusId]);
         }
     }
-    private function editReservation(int $reservationId, array $reservations): void
+    public static function lister(): array
+    {
+        $pdo = Flight::db();
+        return $pdo->query('SELECT * FROM reservations ORDER BY id')
+            ->fetchAll(PDO::FETCH_ASSOC);
+    }
+    private function editReservation(int $reservationId, array $reservation): void
     {
         $stmt = $this->pdo->prepare(
-            'UPDATE reservations SET id_client = ? , id_chambre = ? , date_debut = ? , date_fin = ?  WHERE id = ?
-             VALUES (?,?,?,?,?)'
+            'UPDATE reservations
+         SET id_client = :id_client,
+             id_chambre = :id_chambre,
+             date_debut = :date_debut,
+             date_fin = :date_fin
+         WHERE id = :id'
         );
-        $stmt->execute([':id_client' => (int)$reservations['id_client'],':id_chambre' => (int)$reservations['id_chambre'], ':date_debut' => $reservations['date_debut'], ':date_fin' => $reservations['date_fin'] , (int)$reservations['id']]);
+
+        $stmt->execute([
+            ':id_client' => (int) $reservation['id_client'],
+            ':id_chambre' => (int) $reservation['id_chambre'],
+            ':date_debut' => $reservation['date_debut'],
+            ':date_fin' => $reservation['date_fin'],
+            ':id' => $reservationId,
+        ]);
     }
 }
