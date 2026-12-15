@@ -919,4 +919,12 @@ class ReservationModel
             $stmt->execute([$now->format('Y-m-d H:i:s'), $roomStatusId]);
         }
     }
+    private function editReservation(int $reservationId, array $reservations): void
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE reservations SET id_client = ? , id_chambre = ? , date_debut = ? , date_fin = ?  WHERE id = ?
+             VALUES (?,?,?,?,?)'
+        );
+        $stmt->execute([':id_client' => (int)$reservations['id_client'],':id_chambre' => (int)$reservations['id_chambre'], ':date_debut' => $reservations['date_debut'], ':date_fin' => $reservations['date_fin'] , (int)$reservations['id']]);
+    }
 }

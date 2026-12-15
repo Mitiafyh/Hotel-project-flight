@@ -3,6 +3,7 @@
   <component name="ProjectModuleManager">
     <modules>
       <module fileurl="file://$PROJECT_DIR$/.idea/Hotel-project-flight.iml" filepath="$PROJECT_DIR$/.idea/Hotel-project-flight.iml" />
+      <module fileurl="file://$PROJECT_DIR$/../webservice/webservice/.idea/webservice.iml" filepath="$PROJECT_DIR$/../webservice/webservice/.idea/webservice.iml" />
     </modules>
   </component>
 </project>
