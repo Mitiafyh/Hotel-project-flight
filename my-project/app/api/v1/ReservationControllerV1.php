@@ -2,14 +2,12 @@
 
 namespace app\api\v1;
 
-use app\models\ReservationModel;
 use app\api\Reponse;
+use app\models\ReservationModel;
 use Flight;
-
 
 class ReservationControllerV1
 {
-
     public static function lister(): void
     {
         $liste = ReservationModel::findAll();
@@ -27,5 +25,31 @@ class ReservationControllerV1
             return;
         }
         Reponse::ok($liste, 200);
+    }
+
+    public static function creer(): void
+    {
+        $data = json_decode(Flight::request()->getBody(), true);
+        if (!is_array($data)) {
+            Reponse::erreur('Corps JSON invalide', 400);
+            return;
+        }
+        $resp = ReservationModel::create($data);
+        Flight::response()->header('Location', "/api/v1/commandes/$resp");
+    }
+
+    public static function  modifier(int $id): void
+    {
+        $data = json_decode(Flight::request()->getBody(), true);
+        if (!is_array($data)) {
+            Reponse::erreur('Corps JSON invalide', 400);
+            return;
+        }
+        $res = ReservationModel::editReservation($id, $data);
+    }
+    public static function supprimer(int $id): void
+    {
+        $actorUserId = null;
+        ReservationModel::cancel($id,6,$actorUserId);
     }
 }

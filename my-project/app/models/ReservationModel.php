@@ -30,9 +30,9 @@ class ReservationModel
         return $row !== false ? $row : null;
     }
 
-    private function findStatusResIdByName(string $nom): int
+    private static function findStatusResIdByName(string $nom): int
     {
-        $stmt = $this->pdo->prepare('SELECT id FROM status_res WHERE nom = ? LIMIT 1');
+        $stmt = Flight::db()->prepare('SELECT id FROM status_res WHERE nom = ? LIMIT 1');
         $stmt->execute([$nom]);
         $id = (int) $stmt->fetchColumn();
 
@@ -310,7 +310,7 @@ class ReservationModel
         }
     }
 
-    public function isChambreDisponible(int $idChambre, string $dateDebut, string $dateFin, ?int $reservationId = null): bool
+    public static function isChambreDisponible(int $idChambre, string $dateDebut, string $dateFin, ?int $reservationId = null): bool
     {
         $sqlStatus = "
             SELECT COUNT(*)
@@ -321,7 +321,7 @@ class ReservationModel
               AND COALESCE(cs.date_fin, '9999-12-31 23:59:59') > :date_debut
               AND s.nom IN ('en maintenance', 'non disponible', 'occupée')
         ";
-        $stmtStatus = $this->pdo->prepare($sqlStatus);
+        $stmtStatus = Flight::db()->prepare($sqlStatus);
         $stmtStatus->execute([
             ':id_chambre' => $idChambre,
             ':date_debut' => $dateDebut,
@@ -342,7 +342,7 @@ class ReservationModel
               AND r.date_debut < :date_fin
               AND r.date_fin > :date_debut
         ";
-        $stmt = $this->pdo->prepare($sql);
+        $stmt = Flight::db()->prepare($sql);
         $stmt->execute([
             ':id_chambre' => $idChambre,
             ':date_debut' => $dateDebut,
@@ -611,33 +611,33 @@ class ReservationModel
         ];
     }
 
-    public function create(array $data): int
+    public static function create(array $data): int
     {
-        return $this->createMany([$data])[0];
+        return self::createMany([$data])[0];
     }
 
-    public function createMany(array $reservations, ?int $actorUserId = null): array
+    public static function createMany(array $reservations, ?int $actorUserId = null): array
     {
         if ($reservations === []) {
             return [];
         }
 
-        $this->pdo->beginTransaction();
+        Flight::db()->beginTransaction();
 
         try {
-            $stmt = $this->pdo->prepare('
+            $stmt = Flight::db()->prepare('
                 INSERT INTO reservations (id_client, id_chambre, date_debut, date_fin)
                 VALUES (:id_client, :id_chambre, :date_debut, :date_fin)
             ');
-            $idStatusAttente = $this->findStatusResIdByName('en attente');
-            $stmtStatus = $this->pdo->prepare('
+            $idStatusAttente = self::findStatusResIdByName('en attente');
+            $stmtStatus = Flight::db()->prepare('
                 INSERT INTO status_reservations (id_reservation, id_status_res)
                 VALUES (:id_reservation, :id_status_res)
             ');
 
             $reservationIds = [];
             foreach ($reservations as $data) {
-                if (!$this->isChambreDisponible(
+                if (!self::isChambreDisponible(
                     (int) $data['id_chambre'],
                     (string) $data['date_debut'],
                     (string) $data['date_fin']
@@ -651,25 +651,25 @@ class ReservationModel
                     ':date_debut' => $data['date_debut'],
                     ':date_fin' => $data['date_fin'],
                 ]);
-                $reservationId = (int) $this->pdo->lastInsertId();
+                $reservationId = (int) Flight::db()->lastInsertId();
                 $stmtStatus->execute([
                     ':id_reservation' => $reservationId,
                     ':id_status_res' => $idStatusAttente,
                 ]);
-                $this->recordStatusHistory(
+                self::recordStatusHistory(
                     $reservationId,
                     null,
                     'en attente',
-                    $actorUserId ?? $this->findUserIdByClientId((int) $data['id_client'])
+                    $actorUserId ?? self::findUserIdByClientId((int) $data['id_client'])
                 );
                 $reservationIds[] = $reservationId;
             }
 
-            $this->pdo->commit();
+            Flight::db()->commit();
             return $reservationIds;
         } catch (\Throwable $e) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
+            if (Flight::db()->inTransaction()) {
+                Flight::db()->rollBack();
             }
             throw $e;
         }
@@ -737,9 +737,9 @@ class ReservationModel
         }
     }
 
-    public function cancelByClient(int $reservationId, int $idClient, ?int $actorUserId = null): bool
+    public  function cancelByClient(int $reservationId, int $idClient, ?int $actorUserId = null): bool
     {
-        return $this->cancel($reservationId, $idClient, $actorUserId);
+        return Flight::db()->cancel($reservationId, $idClient, $actorUserId);
     }
 
     public function cancelByStaff(int $reservationId, ?int $actorUserId = null): bool
@@ -747,13 +747,13 @@ class ReservationModel
         return $this->cancel($reservationId, null, $actorUserId);
     }
 
-    private function cancel(int $reservationId, ?int $idClient, ?int $actorUserId): bool
+    public static function cancel(int $reservationId, ?int $idClient, ?int $actorUserId): bool
     {
-        $this->pdo->beginTransaction();
+        Flight::db()->beginTransaction();
 
         try {
             $clientFilter = $idClient === null ? '' : 'AND r.id_client = :id_client';
-            $stmtCheck = $this->pdo->prepare("
+            $stmtCheck = Flight::db()->prepare("
                 SELECT r.id_chambre, r.date_debut, r.date_fin, sr.id AS status_id, sres.nom AS statut
                 FROM reservations r
                 INNER JOIN status_reservations sr ON sr.id_reservation = r.id AND sr.date_fin IS NULL
@@ -771,14 +771,14 @@ class ReservationModel
             $reservation = $stmtCheck->fetch(PDO::FETCH_ASSOC);
 
             if ($reservation === false) {
-                $this->pdo->rollBack();
+                Flight::db()->rollBack();
                 return false;
             }
 
-            $this->closeReservationStatus((int) $reservation['status_id']);
+           self::closeReservationStatus((int) $reservation['status_id']);
 
-            $idStatusAnnulee = $this->findStatusResIdByName('annulée');
-            $stmtInsert = $this->pdo->prepare('
+            $idStatusAnnulee = self::findStatusResIdByName('annulée');
+            $stmtInsert =Flight::db()->prepare('
                 INSERT INTO status_reservations (id_reservation, id_status_res)
                 VALUES (:id_reservation, :id_status_res)
             ');
@@ -786,34 +786,34 @@ class ReservationModel
                 ':id_reservation' => $reservationId,
                 ':id_status_res' => $idStatusAnnulee,
             ]);
-            $this->recordStatusHistory(
+            self::recordStatusHistory(
                 $reservationId,
                 (string) $reservation['statut'],
                 'annulée',
-                $actorUserId ?? ($idClient !== null ? $this->findUserIdByClientId($idClient) : null)
+                $actorUserId ?? ($idClient !== null ? self::findUserIdByClientId($idClient) : null)
             );
 
             if ($reservation['statut'] === 'confirmée') {
-                $this->releaseRoomStatus(
+                Flight::db()->releaseRoomStatus(
                     (int) $reservation['id_chambre'],
                     (string) $reservation['date_debut'],
                     (string) $reservation['date_fin']
                 );
             }
 
-            $this->pdo->commit();
+            Flight::db()->commit();
             return true;
         } catch (\Throwable $e) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
+            if (Flight::db()->inTransaction()) {
+                Flight::db()->rollBack();
             }
             throw $e;
         }
     }
 
-    private function closeReservationStatus(int $statusId): void
+    private static function closeReservationStatus(int $statusId): void
     {
-        $stmt = $this->pdo->prepare("
+        $stmt = Flight::db()->prepare("
             UPDATE status_reservations
             SET date_fin = CASE
                 WHEN CURRENT_TIMESTAMP <= date_debut THEN datetime(date_debut, '+1 second')
@@ -846,18 +846,18 @@ class ReservationModel
         return $history;
     }
 
-    private function recordStatusHistory(int $reservationId, ?string $oldStatus, string $newStatus, ?int $userId): void
+    private static function recordStatusHistory(int $reservationId, ?string $oldStatus, string $newStatus, ?int $userId): void
     {
-        $stmt = $this->pdo->prepare(
+        $stmt = Flight::db()->prepare(
             'INSERT INTO reservation_status_history (reservation_id, old_status, new_status, user_id, changed_at)
              VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)'
         );
         $stmt->execute([$reservationId, $oldStatus, $newStatus, $userId]);
     }
 
-    private function findUserIdByClientId(int $clientId): ?int
+    private static function findUserIdByClientId(int $clientId): ?int
     {
-        $stmt = $this->pdo->prepare('SELECT id_user FROM clients WHERE id = ? LIMIT 1');
+        $stmt = Flight::db()->prepare('SELECT id_user FROM clients WHERE id = ? LIMIT 1');
         $stmt->execute([$clientId]);
         $userId = $stmt->fetchColumn();
         return $userId === false ? null : (int) $userId;
@@ -925,9 +925,9 @@ class ReservationModel
         return $pdo->query('SELECT * FROM reservations ORDER BY id')
             ->fetchAll(PDO::FETCH_ASSOC);
     }
-    private function editReservation(int $reservationId, array $reservation): void
+    public static function editReservation(int $reservationId, array $reservation): void
     {
-        $stmt = $this->pdo->prepare(
+        $stmt = Flight::db()->prepare(
             'UPDATE reservations
          SET id_client = :id_client,
              id_chambre = :id_chambre,
@@ -944,4 +944,8 @@ class ReservationModel
             ':id' => $reservationId,
         ]);
     }
+//    public static function deleteReservation()
+//    {
+//
+//    }
 }
