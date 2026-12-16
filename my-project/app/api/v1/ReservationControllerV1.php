@@ -34,6 +34,11 @@ class ReservationControllerV1
             Reponse::erreur('Corps JSON invalide', 400);
             return;
         }
+        $erreurs = ReservationModel::valider($data);
+        if (!empty($erreurs)) {
+            Flight::json($erreurs, 422);
+            return;
+        }
         $resp = ReservationModel::create($data);
         Flight::response()->header('Location', "/api/v1/commandes/$resp");
     }
@@ -45,7 +50,12 @@ class ReservationControllerV1
             Reponse::erreur('Corps JSON invalide', 400);
             return;
         }
-        $res = ReservationModel::editReservation($id, $data);
+        $erreurs = ReservationModel::valider($data);
+        if (!empty($erreurs)) {
+            Flight::json($erreurs, 422);
+            return;
+        }
+        ReservationModel::editReservation($id, $data);
     }
     public static function supprimer(int $id): void
     {

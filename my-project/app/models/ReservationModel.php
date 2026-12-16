@@ -944,8 +944,15 @@ class ReservationModel
             ':id' => $reservationId,
         ]);
     }
-//    public static function deleteReservation()
-//    {
-//
-//    }
+    public static function valider(array $data): array
+    {
+        $erreurs = [];
+        if (empty($data['id_client'])) $erreurs['id_client']  = 'Client obligatoire';
+        if (empty($data['id_chambre'])) $erreurs['id_chambre']  = 'Chambre obligatoire';
+        if($data['date_debut'] > $data['date_fin']){
+            $erreurs['date']  = 'Date de Debut doit etre superieur au date de fin';
+        }
+        // TODO : statut parmi une liste autorisée, date au format AAAA-MM-JJ
+        return $erreurs;
+    }
 }
