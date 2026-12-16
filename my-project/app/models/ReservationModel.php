@@ -483,9 +483,9 @@ class ReservationModel
         return $rows;
     }
 
-    public static function findAll(): array
+    public static function findAll(?string $statut = null, ?int $limite = null, int $decalage = 0): array
     {
-        $stmt = Flight::db()->query('
+        $stmt = '
             SELECT
                 r.id,
                 r.id_chambre,
@@ -509,8 +509,32 @@ class ReservationModel
                         INNER JOIN status_res sres ON sres.id = sr.id_status_res
                         WHERE ch.deleted_at IS NULL
                             AND cat.deleted_at IS NULL
-            ORDER BY r.date_debut DESC, r.id DESC
-        ');
+        ';
+        $params = [];
+
+        if ($statut !== null && $statut !== '') {
+            $stmt .= ' AND sres.nom = :statut';
+            $params[':statut'] = $statut;
+        }
+
+        $stmt .= ' ORDER BY r.date_debut DESC, r.id DESC';
+
+        if ($limite !== null) {
+            $stmt .= ' LIMIT :limite OFFSET :decalage';
+        }
+
+        $stmt = Flight::db()->prepare($stmt);
+
+        foreach ($params as $cle => $valeur) {
+            $stmt->bindValue($cle, $valeur, PDO::PARAM_STR);
+        }
+
+        if ($limite !== null) {
+            $stmt->bindValue(':limite', max(1, $limite), PDO::PARAM_INT);
+            $stmt->bindValue(':decalage', max(0, $decalage), PDO::PARAM_INT);
+        }
+
+        $stmt->execute();
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         foreach ($rows as &$row) {
@@ -579,13 +603,13 @@ class ReservationModel
         $pages = max(1, (int) ceil($total / $limit));
         $page = min($page, $pages);
         $stmt = $this->pdo->prepare(
-                'SELECT r.id, r.id_chambre, r.date_debut, r.date_fin, rl.groupe_id,
+            'SELECT r.id, r.id_chambre, r.date_debut, r.date_fin, rl.groupe_id,
                     ch.numero AS chambre_numero, COALESCE(rl.prix_unitaire, ch.prix) AS chambre_prix,
                     cat.nom AS categorie_nom, c.id AS client_id,
                     COALESCE(u.nom, \'Client supprimé\') AS client_nom,
                     COALESCE(u.prenom, \'\') AS client_prenom, sres.nom AS statut'
-            . $from . $where
-            . " ORDER BY $order $direction, r.id DESC LIMIT :limit OFFSET :offset"
+                . $from . $where
+                . " ORDER BY $order $direction, r.id DESC LIMIT :limit OFFSET :offset"
         );
         foreach ($params as $key => $value) {
             $stmt->bindValue($key, $value, PDO::PARAM_STR);
@@ -775,10 +799,10 @@ class ReservationModel
                 return false;
             }
 
-           self::closeReservationStatus((int) $reservation['status_id']);
+            self::closeReservationStatus((int) $reservation['status_id']);
 
             $idStatusAnnulee = self::findStatusResIdByName('annulée');
-            $stmtInsert =Flight::db()->prepare('
+            $stmtInsert = Flight::db()->prepare('
                 INSERT INTO status_reservations (id_reservation, id_status_res)
                 VALUES (:id_reservation, :id_status_res)
             ');
@@ -826,7 +850,7 @@ class ReservationModel
 
     public function findStatusHistoryByReservationIds(array $reservationIds): array
     {
-        $ids = array_values(array_unique(array_filter(array_map('intval', $reservationIds), static fn (int $id): bool => $id > 0)));
+        $ids = array_values(array_unique(array_filter(array_map('intval', $reservationIds), static fn(int $id): bool => $id > 0)));
         if ($ids === []) return [];
 
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
@@ -947,12 +971,60 @@ class ReservationModel
     public static function valider(array $data): array
     {
         $erreurs = [];
-        if (empty($data['id_client'])) $erreurs['id_client']  = 'Client obligatoire';
-        if (empty($data['id_chambre'])) $erreurs['id_chambre']  = 'Chambre obligatoire';
-        if($data['date_debut'] > $data['date_fin']){
-            $erreurs['date']  = 'Date de Debut doit etre superieur au date de fin';
+
+        if (empty($data['id_chambre']) || !is_numeric($data['id_chambre']) || (int) $data['id_chambre'] <= 0) {
+            $erreurs['id_chambre'] = 'identifiant de chambre valide requis';
         }
-        // TODO : statut parmi une liste autorisée, date au format AAAA-MM-JJ
+
+        if (empty($data['id_client']) || !is_numeric($data['id_client']) || (int) $data['id_client'] <= 0) {
+            $erreurs['id_client'] = 'identifiant de client valide requis';
+        }
+
+        $dateDebut = $data['date_debut'] ?? '';
+        $dateFin   = $data['date_fin'] ?? '';
+
+        $d1 = DateTime::createFromFormat('Y-m-d', (string) $dateDebut);
+        if (!$d1 || $d1->format('Y-m-d') !== (string) $dateDebut) {
+            $erreurs['date_debut'] = 'date attendue au format AAAA-MM-JJ';
+        }
+
+        $d2 = DateTime::createFromFormat('Y-m-d', (string) $dateFin);
+        if (!$d2 || $d2->format('Y-m-d') !== (string) $dateFin) {
+            $erreurs['date_fin'] = 'date attendue au format AAAA-MM-JJ';
+        }
+
+        if ($d1 && $d2 && $d2 <= $d1) {
+            $erreurs['date_fin'] = 'doit être postérieure à date_debut';
+        }
+
         return $erreurs;
+    }
+    public static function compter(?string $statut = null): int
+    {
+        $sql = '
+            SELECT COUNT(*)
+            FROM reservations r
+            INNER JOIN chambres ch ON ch.id = r.id_chambre
+            INNER JOIN categories cat ON cat.id = ch.id_categorie
+            INNER JOIN status_reservations sr ON sr.id_reservation = r.id AND sr.date_fin IS NULL
+            INNER JOIN status_res sres ON sres.id = sr.id_status_res
+            WHERE ch.deleted_at IS NULL
+              AND cat.deleted_at IS NULL
+        ';
+
+        $params = [];
+
+        if ($statut !== null && $statut !== '') {
+            $sql .= ' AND sres.nom = :statut';
+            $params[':statut'] = $statut;
+        }
+
+        $stmt = Flight::db()->prepare($sql);
+        foreach ($params as $cle => $valeur) {
+            $stmt->bindValue($cle, $valeur, PDO::PARAM_STR);
+        }
+        $stmt->execute();
+
+        return (int) $stmt->fetchColumn();
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use app\api\v1\ReservationControllerV1;
+use app\api\v2\ReservationControllerV2;
 use app\api\Reponse;
 
 Flight::group('/api/v1', function () {
@@ -16,4 +17,11 @@ Flight::map('notFound', function () {
     } else {
         // page 404 HTML existante
     }
+});
+Flight::group('/api/v2', function () {
+    Flight::route('GET /commandes',      [ReservationControllerV2::class, 'lister']);
+    Flight::route('GET /commandes/@id',  [ReservationControllerV2::class, 'lire']);
+    Flight::route('POST /commandes',  [ReservationControllerV2::class, 'creer']);
+    Flight::route('PUT /commandes/@id',  [ReservationControllerV2::class, 'modifier']);
+    Flight::route('DELETE /commandes/@id',  [ReservationControllerV2::class, 'supprimer']);
 });

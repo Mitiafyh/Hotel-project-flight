@@ -4,6 +4,8 @@ namespace app\api\v1;
 
 use app\api\Reponse;
 use app\models\ReservationModel;
+use app\api\v1\ReservationPresenterV1;
+
 use Flight;
 
 class ReservationControllerV1
@@ -11,7 +13,8 @@ class ReservationControllerV1
     public static function lister(): void
     {
         $liste = ReservationModel::findAll();
-        Flight::json($liste);
+        $sortie = array_map([ReservationPresenterV1::class, 'presenter'], $liste);
+        Flight::json($sortie);
     }
 
     public static function lire(int $id): void
@@ -40,6 +43,7 @@ class ReservationControllerV1
             return;
         }
         $resp = ReservationModel::create($data);
+        Reponse::ok($resp, 201);
         Flight::response()->header('Location', "/api/v1/commandes/$resp");
     }
 
@@ -56,10 +60,12 @@ class ReservationControllerV1
             return;
         }
         ReservationModel::editReservation($id, $data);
+        Reponse::ok(null, 204);
     }
     public static function supprimer(int $id): void
     {
         $actorUserId = null;
-        ReservationModel::cancel($id,6,$actorUserId);
+        $resp = ReservationModel::cancel($id,6,$actorUserId);
+        Reponse::ok($resp,204);
     }
 }
