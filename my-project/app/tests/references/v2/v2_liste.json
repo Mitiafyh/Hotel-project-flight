@@ -1,0 +1,1 @@
+{"data":[{"id":1,"client":{"id":4,"nom":"Jazz Boys"},"montant":{"valeur":6000000,"devise":"MGA"},"statut":"confirm\u00e9e","date_commande":"2027-01-01"},{"id":3,"client":{"id":6,"nom":"Kely Mialy"},"montant":{"valeur":100000,"devise":"MGA"},"statut":"confirm\u00e9e","date_commande":"2026-12-15 14:00:00"}],"meta":{"page":1,"limite":5,"total":2}}

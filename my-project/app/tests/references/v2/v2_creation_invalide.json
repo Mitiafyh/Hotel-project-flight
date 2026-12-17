@@ -1,0 +1,1 @@
+{"erreur":{"code":"VALIDATION","message":"Donn\u00e9es invalides","champs":{"id_chambre":"identifiant de chambre valide requis","date_debut":"date attendue au format AAAA-MM-JJ"}}}

@@ -1,0 +1,336 @@
+openapi: 3.0.3
+
+info:
+  title: Hotel Project API
+  description: API REST de gestion des réservations hôtelières avec versionnement.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8000
+    description: Serveur local
+
+tags:
+  - name: API V1
+    description: Ancienne version de l'API
+  - name: API V2
+    description: Nouvelle version de l'API
+
+paths:
+
+  /api/v1/commandes:
+    get:
+      tags:
+        - Commandes V1
+      summary: Lister les réservations
+      responses:
+        '200':
+          description: Liste des réservations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CommandeV1'
+
+    post:
+      tags:
+        - Commandes V1
+      summary: Créer une réservation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommandeRequest'
+      responses:
+        '201':
+          description: Réservation créée
+        '200':
+          description: Réservation créée
+        '400':
+          description: Données invalides
+
+  /api/v1/commandes/{id}:
+    get:
+      tags:
+        - Commandes V1
+      summary: Consulter une réservation
+      parameters:
+        - $ref: '#/components/parameters/CommandeId'
+      responses:
+        '200':
+          description: Réservation trouvée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandeV1'
+        '404':
+          description: Réservation introuvable
+
+    put:
+      tags:
+        - Commandes V1
+      summary: Modifier une réservation
+      parameters:
+        - $ref: '#/components/parameters/CommandeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommandeRequest'
+      responses:
+        '200':
+          description: Réservation modifiée
+        '400':
+          description: Données invalides
+        '404':
+          description: Réservation introuvable
+
+    delete:
+      tags:
+        - Commandes V1
+      summary: Supprimer une réservation
+      parameters:
+        - $ref: '#/components/parameters/CommandeId'
+      responses:
+        '204':
+          description: Réservation supprimée
+        '404':
+          description: Réservation introuvable
+
+  /api/v2/commandes:
+    get:
+      tags:
+        - Commandes V2
+      summary: Lister les réservations avec pagination
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+          description: Numéro de la page
+
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 5
+          description: Nombre de réservations par page
+
+        - name: statut
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Filtrer par statut
+
+      responses:
+        '200':
+          description: Liste paginée des réservations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListeCommandesV2'
+
+    post:
+      tags:
+        - Commandes V2
+      summary: Créer une réservation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommandeRequest'
+      responses:
+        '201':
+          description: Réservation créée
+        '200':
+          description: Réservation créée
+        '400':
+          description: Données invalides
+
+  /api/v2/commandes/{id}:
+    get:
+      tags:
+        - Commandes V2
+      summary: Consulter une réservation
+      parameters:
+        - $ref: '#/components/parameters/CommandeId'
+      responses:
+        '200':
+          description: Réservation trouvée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandeV2'
+        '404':
+          description: Réservation introuvable
+
+    put:
+      tags:
+        - Commandes V2
+      summary: Modifier une réservation
+      parameters:
+        - $ref: '#/components/parameters/CommandeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommandeRequest'
+      responses:
+        '200':
+          description: Réservation modifiée
+        '400':
+          description: Données invalides
+        '404':
+          description: Réservation introuvable
+
+    delete:
+      tags:
+        - Commandes V2
+      summary: Supprimer une réservation
+      parameters:
+        - $ref: '#/components/parameters/CommandeId'
+      responses:
+        '204':
+          description: Réservation supprimée
+        '404':
+          description: Réservation introuvable
+
+components:
+
+  parameters:
+    CommandeId:
+      name: id
+      in: path
+      required: true
+      description: Identifiant de la réservation
+      schema:
+        type: integer
+        example: 1
+
+  schemas:
+
+    CommandeRequest:
+      type: object
+      required:
+        - id_chambre
+        - id_client
+        - date_debut
+        - date_fin
+      properties:
+        id_chambre:
+          type: integer
+          example: 10
+        id_client:
+          type: integer
+          example: 4
+        date_debut:
+          type: string
+          example: "2027-05-01"
+        date_fin:
+          type: string
+          example: "2027-05-10"
+
+    CommandeV1:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        id_chambre:
+          type: integer
+          example: 10
+        date_debut:
+          type: string
+          example: "2027-04-01"
+        date_fin:
+          type: string
+          example: "2027-04-10"
+        chambre_numero:
+          type: string
+          example: "204"
+        chambre_prix:
+          type: number
+          example: 150000
+        groupe_id:
+          type: string
+          nullable: true
+        categorie_nom:
+          type: string
+          example: "couple"
+        client_id:
+          type: integer
+          example: 4
+        client_nom:
+          type: string
+          example: "Boys"
+        client_prenom:
+          type: string
+          example: "Jazz"
+        statut:
+          type: string
+          example: "confirmée"
+        nuits:
+          type: integer
+          example: 40
+        montant_total:
+          type: number
+          example: 6000000
+
+    CommandeV2:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        client:
+          type: object
+          properties:
+            id:
+              type: integer
+              example: 4
+            nom:
+              type: string
+              example: "Jazz Boys"
+        montant:
+          type: object
+          properties:
+            valeur:
+              type: number
+              example: 6000000
+            devise:
+              type: string
+              example: "MGA"
+        statut:
+          type: string
+          example: "confirmée"
+        date_commande:
+          type: string
+          example: "2027-01-01"
+
+    ListeCommandesV2:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommandeV2'
+        meta:
+          type: object
+          properties:
+            page:
+              type: integer
+              example: 1
+            limite:
+              type: integer
+              example: 5
+            total:
+              type: integer
+              example: 2
